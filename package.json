@@ -1,0 +1,32 @@
+{
+  "name": "english-in-five-minutes",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "concurrently -k -n API,WEB -c cyan,green \"npm run dev -w @eifm/api\" \"npm run dev -w @eifm/web\"",
+    "dev:api": "npm run dev -w @eifm/api",
+    "dev:web": "npm run dev -w @eifm/web",
+    "build": "npm run build -w @eifm/web",
+    "start": "npm start -w @eifm/api",
+    "db:check": "npm run db:check -w @eifm/api",
+    "db:setup": "npm run db:setup -w @eifm/api",
+    "db:seed": "npm run db:seed -w @eifm/api",
+    "mail:inbox": "npm run mail:inbox -w @eifm/api",
+    "test": "npm test -w @eifm/api",
+    "test:integration": "npm run test:integration -w @eifm/api",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "prettier": "^3.9.10"
+  }
+}

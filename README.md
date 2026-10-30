@@ -1,0 +1,76 @@
+# English in Five Minutes
+
+Plataforma personal de cursos de inglés con React JSX, Node.js, Moleculer y MySQL. El proyecto se desarrolla por etapas; esta primera entrega contiene autenticación, recuperación, perfiles, roles, usuarios, catálogo, gestión de cursos y una bitácora administrativa.
+
+## Requisitos
+
+- Node.js 22.12 o posterior.
+- MySQL **Server** 8.0.16 o posterior. Workbench es el cliente; tenerlo instalado no significa que el servidor esté iniciado.
+- Git.
+- No hace falta contratar SMTP para desarrollar: el transporte `file` guarda los correos en un buzón local.
+
+## Preparación
+
+Desde PowerShell:
+
+```powershell
+Set-Location 'C:\Users\alexb\Documents\MyPersonalProject'
+npm install
+npm run setup
+```
+
+El comando `setup` crea los `.env` que falten sin sobrescribir archivos existentes. Genera una contraseña aleatoria para el nuevo usuario de aplicación. Los `.env`, correos, dependencias y archivos compilados están excluidos de Git.
+
+Sigue [la guía de MySQL y correo](docs/CONFIGURACION_LOCAL.md) para completar `apps/api/.env`. Después:
+
+```powershell
+npm run db:setup
+npm run db:check
+npm run db:seed
+npm run dev
+```
+
+Abre **http://127.0.0.1:5173**. El API escucha en **http://127.0.0.1:3400**. Utiliza `127.0.0.1` en el navegador: la configuración del origen debe coincidir exactamente para proteger las operaciones de escritura.
+
+`db:setup` crea la base independiente `english_in_five_minutes`, aplica migraciones y crea una cuenta con permiso `EXECUTE`. `db:seed` crea el primer superadministrador y tres cursos de ejemplo; conserva las cuentas existentes. La base de datos del proyecto anterior no se utiliza.
+
+## Estructura
+
+```text
+apps/web/src/          React JSX: componentes, layouts y funcionalidades
+apps/api/src/          Servicios Moleculer, validaciones y repositorios
+database/migrations/  Tablas y procedimientos almacenados versionados
+database/seeds/       Superadministrador inicial y cursos de ejemplo
+docs/                 Configuración, arquitectura y siguientes etapas
+scripts/              Preparación del entorno
+```
+
+## Comandos
+
+| Comando                    | Función                                                         |
+| -------------------------- | --------------------------------------------------------------- |
+| `npm run dev`              | Arranca el frontend y el API                                    |
+| `npm run build`            | Compila React para producción                                   |
+| `npm start`                | Arranca únicamente el backend                                   |
+| `npm run db:setup`         | Aplica las migraciones SQL                                      |
+| `npm run db:check`         | Comprueba la cuenta de aplicación                               |
+| `npm run db:seed`          | Prepara el superadministrador y los cursos                      |
+| `npm run mail:inbox`       | Muestra los enlaces de los últimos correos locales              |
+| `npm test`                 | Pruebas de validación, parametrización, permisos y gateway HTTP |
+| `npm run test:integration` | Pruebas con MySQL real en una base temporal independiente       |
+
+La prueba de integración necesita las credenciales administrativas de desarrollo. Crea y elimina exclusivamente una base y una cuenta `eifm_test_<identificador aleatorio>`. No ejecuta pruebas destructivas sobre la base de la aplicación.
+
+## Estado y alcance
+
+- Implementado: registro de alumnos; login con bcrypt; sesiones revocables con cookies HttpOnly; recuperación con token de un solo uso; perfil; roles; gestión de usuarios; cursos en borrador, publicados e inactivos; catálogo; filtros y paginación; dashboard y bitácora.
+- Pendiente de las siguientes etapas: horarios, cupos, reservas, checkout personalizado de Openpay, conciliación de pagos, compras y comprobantes. El sistema todavía **no procesa cobros**.
+- Para verificar el recorrido completo de autenticación y persistencia es necesario conectar MySQL y ejecutar las migraciones y pruebas de integración.
+
+## Git y despliegue
+
+El repositorio local está inicializado en `codex/bootstrap`. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
+
+Netlify alojará el frontend compilado mediante `netlify.toml`. Moleculer y MySQL necesitan alojamiento propio. Antes de publicar se debe configurar HTTPS, el origen permitido, SMTP y los secretos del servidor; también ejecutar las pruebas contra el MySQL de pruebas.
+
+Consulta [la arquitectura](docs/ARQUITECTURA.md) y [las etapas pendientes](docs/ROADMAP.md).

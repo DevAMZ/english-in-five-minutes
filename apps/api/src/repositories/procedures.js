@@ -1,0 +1,44 @@
+// Nombres y número de parámetros controlados por el código, nunca por HTTP.
+export const procedures = Object.freeze({
+  sp_health: 0,
+  sp_auth_find: 1,
+  sp_auth_limits: 2,
+  sp_auth_failure: 2,
+  sp_request_limit: 3,
+  sp_auth_signup: 5,
+  sp_auth_session_create: 3,
+  sp_auth_session_get: 1,
+  sp_auth_session_delete: 1,
+  sp_auth_reset_start: 2,
+  sp_auth_reset_finish: 2,
+  sp_user_profile: 4,
+  sp_users_list: 4,
+  sp_user_access: 4,
+  sp_courses_list: 5,
+  sp_course_get: 1,
+  sp_course_save: 9,
+  sp_dashboard: 1,
+  sp_audit_list: 3,
+});
+
+export async function executeProcedure(pool, name, params = []) {
+  if (
+    !Object.hasOwn(procedures, name) ||
+    !Array.isArray(params) ||
+    params.length !== procedures[name]
+  ) {
+    throw new TypeError('Procedimiento o parámetros no permitidos.');
+  }
+  const placeholders = params.map(() => '?').join(', ');
+  const [sets] = await pool.execute(`CALL ${name}(${placeholders})`, params);
+  return sets.filter(Array.isArray);
+}
+
+export const call = (ctx, name, params = []) => ctx.call('db.procedure', { name, params });
+export const first = (sets) => sets[0]?.[0] || null;
+export const paginated = (sets, page, limit) => ({
+  data: sets[0] || [],
+  total: Number(sets[1]?.[0]?.total || 0),
+  page,
+  limit,
+});

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+.local/
+.sites-runtime/
+.env
+.env.*
+package-lock.json
+database/

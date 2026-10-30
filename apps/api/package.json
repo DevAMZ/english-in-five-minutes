@@ -1,0 +1,26 @@
+{
+  "name": "@eifm/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:check": "node scripts/database.mjs check",
+    "db:setup": "node scripts/database.mjs setup",
+    "db:seed": "node scripts/database.mjs seed",
+    "mail:inbox": "node scripts/mail-inbox.mjs",
+    "test": "node --test test/unit/*.test.js",
+    "test:integration": "node --test --test-concurrency=1 test/integration/*.test.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cookie": "^1.0.2",
+    "dotenv": "^16.6.1",
+    "moleculer": "^0.15.2",
+    "moleculer-web": "^0.11.0",
+    "mysql2": "^3.24.6",
+    "nodemailer": "^10.3.1",
+    "zod": "^4.6.7"
+  }
+}

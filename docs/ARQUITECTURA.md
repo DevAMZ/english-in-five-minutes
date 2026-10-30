@@ -1,0 +1,50 @@
+# Arquitectura
+
+Una aplicación React para el sitio público, el alumno y el backoffice. Un backend Moleculer con servicios en un mismo proceso durante la primera etapa. Persistencia en MySQL y SQL versionado en el repositorio.
+
+```text
+React JSX → /api → Gateway Moleculer → Servicios → Repositorios
+                                                    ↓
+                                         CALL procedimiento(?, ?)
+                                                    ↓
+                                                  MySQL
+```
+
+## Límites y permisos
+
+- El gateway publica aliases explícitos; no expone acciones del broker, del correo ni de la base de datos.
+- Cada operación privada comprueba permisos en el backend. Los procedimientos administrativos vuelven a verificar el actor.
+- Los repositorios admiten únicamente procedimientos conocidos y cantidades de parámetros predefinidas.
+- La cuenta de ejecución recibe `EXECUTE`, sin permisos de lectura o escritura directa sobre las tablas. La cuenta administrativa se usa para migraciones y pruebas.
+- Los procedimientos no construyen SQL dinámico con entradas del usuario. Las búsquedas tratan las entradas como texto; las páginas son enteros acotados.
+- La lista de superadministradores se protege con un bloqueo dentro de la transacción para evitar bajas concurrentes del último administrador.
+
+## Autenticación
+
+- bcrypt asíncrono, coste 12, contraseñas sin truncamiento por encima de 72 bytes.
+- Sesiones opacas de ocho horas: cookie HttpOnly, token aleatorio de 256 bits y hash SHA-256 en MySQL. El rol se consulta desde la base en cada solicitud autenticada.
+- Al desactivar una cuenta, cambiar sus permisos o recuperar su contraseña se revocan las sesiones.
+- Tokens de recuperación de 20 minutos y un solo uso, guardados como hashes. Se envían en el fragmento de la URL y se retiran de la barra del navegador al abrir la pantalla.
+- Límites de intentos y solicitudes guardados en MySQL para compartir estado entre procesos.
+- Cookies Secure en producción, comprobación estricta de Origin en las escrituras y CORS para el origen configurado. Para producción conviene usar subdominios del mismo dominio para frontend y API, evitando restricciones de cookies de terceros.
+
+## Datos y recursos
+
+- INT para identificadores, DECIMAL(10,2) para precios y utf8mb4 para textos.
+- Fechas de persistencia en UTC; presentación con zona America/Mexico_City.
+- Pool de MySQL con cola acotada. Cada conexión inicializa su zona horaria mediante un procedimiento.
+- Listados paginados; máximo 100 registros, sin ordenamientos provenientes de SQL enviado por HTTP.
+- Los DTO de usuarios nunca devuelven hashes de contraseñas ni tokens.
+- No hay caché de permisos o sesiones que pueda dejar accesos desactualizados.
+
+## Pruebas
+
+`npm test` cubre validaciones, parametrización, alcance de procedimientos, permisos HTTP y ocultación de detalles internos. No sustituye las pruebas sobre MySQL real.
+
+`npm run test:integration` crea una base temporal independiente y verifica los procedimientos, restricciones de la cuenta de ejecución, Unicode, cargas de inyección SQL, revocación de sesiones y recuperación de contraseña. Necesita un servidor accesible y credenciales administrativas de desarrollo.
+
+## Siguiente integración de Openpay
+
+Formulario propio en React → Openpay.js para tokenización y dispositivo antifraude → API privado para generar el cargo. El servidor calculará los importes con los datos guardados y confirmará el resultado mediante la API y las notificaciones verificadas. La integración incluirá autenticación 3D Secure cuando aplique.
+
+Las llaves privadas estarán exclusivamente en el backend. No se enviarán PAN ni CVV a los servicios propios. Se implementarán primero las reservas y las transacciones de cupos; después los pagos, la idempotencia y la conciliación de resultados inciertos.

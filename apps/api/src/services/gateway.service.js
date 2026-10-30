@@ -1,0 +1,98 @@
+import ApiGateway from 'moleculer-web';
+import { config } from '../config.js';
+import { hash, sessionToken } from '../lib/security.js';
+import { fail } from '../lib/errors.js';
+
+export default {
+  name: 'gateway',
+  mixins: [ApiGateway],
+  dependencies: ['auth', 'academy'],
+  settings: {
+    port: config.port,
+    ip: config.host,
+    logRequestParams: null,
+    logResponseData: null,
+    log4XXResponses: false,
+    assets: false,
+    routes: [
+      {
+        path: '/api',
+        mappingPolicy: 'restrict',
+        autoAliases: false,
+        whitelist: ['auth.*', 'academy.*'],
+        bodyParsers: { json: { limit: '64kb' }, urlencoded: false },
+        cors: {
+          origin: [config.origin],
+          methods: ['GET', 'POST', 'PUT', 'PATCH', 'OPTIONS'],
+          allowedHeaders: ['Content-Type'],
+          credentials: true,
+          maxAge: 600,
+        },
+        aliases: {
+          'GET health': 'academy.health',
+          'POST auth/signup': 'auth.signup',
+          'POST auth/login': 'auth.login',
+          'GET auth/me': 'auth.me',
+          'POST auth/logout': 'auth.logout',
+          'POST auth/forgot-password': 'auth.forgot',
+          'POST auth/reset-password': 'auth.reset',
+          'PATCH profile': 'academy.profile',
+          'GET courses': 'academy.courses',
+          'GET courses/:slug': 'academy.course',
+          'GET admin/dashboard': 'academy.dashboard',
+          'GET admin/users': 'academy.users',
+          'PATCH admin/users/:id/access': 'academy.access',
+          'GET admin/courses': 'academy.adminCourses',
+          'POST admin/courses': 'academy.saveCourse',
+          'GET admin/audit': 'academy.audit',
+        },
+        async onBeforeCall(ctx, route, req, res) {
+          res.setHeader('Cache-Control', 'no-store');
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+          res.setHeader('Referrer-Policy', 'no-referrer');
+          if (
+            !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
+            req.headers.origin !== config.origin
+          ) {
+            throw fail('El origen de la solicitud no está permitido.', 403, 'ORIGIN_NOT_ALLOWED');
+          }
+          ctx.meta.cookie = req.headers.cookie || '';
+          ctx.meta.ip = req.socket.remoteAddress || 'unknown';
+          const token = sessionToken(ctx);
+          if (/^[a-f0-9]{64}$/.test(token)) {
+            const sets = await ctx.call('db.procedure', {
+              name: 'sp_auth_session_get',
+              params: [hash(token)],
+            });
+            ctx.meta.user = sets[0]?.[0] || null;
+          }
+        },
+      },
+    ],
+    onError(req, res, error) {
+      const status = Number(error.code || error.status || error.statusCode);
+      const code = status >= 400 && status <= 599 ? status : 500;
+      res.writeHead(code, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      res.end(
+        JSON.stringify({
+          message:
+            code === 500
+              ? 'Ocurrió un error inesperado. Inténtalo de nuevo.'
+              : code === 404
+                ? 'No se encontró el recurso solicitado.'
+                : code === 413
+                  ? 'La solicitud supera el tamaño permitido.'
+                  : error.type === 'entity.parse.failed'
+                    ? 'El formato de la solicitud no es válido.'
+                    : error.message || 'No se pudo completar la solicitud.',
+          type: error.type || 'REQUEST_ERROR',
+          ...(error.data?.fields ? { fields: error.data.fields } : {}),
+        }),
+      );
+    },
+  },
+};
