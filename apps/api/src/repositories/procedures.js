@@ -19,6 +19,13 @@ export const procedures = Object.freeze({
   sp_course_save: 9,
   sp_dashboard: 1,
   sp_audit_list: 3,
+  sp_schedule_save: 7,
+  sp_schedules_admin: 5,
+  sp_schedules_public: 3,
+  sp_reservation_hold: 2,
+  sp_reservation_cancel: 2,
+  sp_reservations_mine: 3,
+  sp_reservations_admin: 6,
 });
 
 export async function executeProcedure(pool, name, params = []) {

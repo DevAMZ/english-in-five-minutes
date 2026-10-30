@@ -139,16 +139,17 @@ test('Los permisos se comprueban en el backend', () => {
   );
 });
 test('Todos los procedimientos permitidos existen y reciben la cantidad esperada de parámetros', async () => {
-  const sql = await readFile(
-    path.join(projectRoot, 'database/migrations/002_procedures.sql'),
-    'utf8',
-  );
+  const directory = path.join(projectRoot, 'database/migrations');
+  const files = (await readdir(directory)).filter((file) => file.endsWith('.sql')).sort();
+  const sql = (
+    await Promise.all(files.map((file) => readFile(path.join(directory, file), 'utf8')))
+  ).join('\n');
   const declared = {};
   for (const match of sql.matchAll(/CREATE PROCEDURE (\w+)\(([\s\S]*?)\)\s*SQL SECURITY/g)) {
     declared[match[1]] = [...match[2].matchAll(/\bIN\s+p_/g)].length;
   }
   for (const [name, arity] of Object.entries(procedures)) assert.equal(declared[name], arity, name);
-  assert.equal(sqlStatements(sql).length, Object.keys(procedures).length + 1);
+  assert.equal(Object.keys(declared).length, Object.keys(procedures).length + 1);
   assert.doesNotMatch(sql, /\bPREPARE\b|\bEXECUTE IMMEDIATE\b/i);
 });
 test('Los servicios no contienen SELECT, INSERT, UPDATE ni DELETE en duro', async () => {

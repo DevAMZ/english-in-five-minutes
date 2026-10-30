@@ -512,6 +512,9 @@ export function AuditPage() {
   const [page, setPage] = useState(1),
     resource = useResource(`/admin/audit?page=${page}`);
   const actions = {
+    'schedule.saved': 'Horario guardado',
+    'reservation.held': 'Lugar apartado',
+    'reservation.cancelled': 'Apartado cancelado',
     'course.saved': 'Curso guardado',
     'user.access_changed': 'Acceso actualizado',
     'password.reset': 'Contraseña restablecida',

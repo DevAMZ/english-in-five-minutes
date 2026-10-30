@@ -11,6 +11,235 @@
   --lime: #d9f274;
   --line: #e5e9df;
 }
+
+.course-schedules,
+.my-reservations {
+  margin-top: 65px;
+  padding-top: 45px;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 25px;
+}
+.course-schedules .section-heading h2,
+.my-reservations h2 {
+  margin-bottom: 10px;
+}
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.schedule-card {
+  padding: 24px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.schedule-icon {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  background: #eff4e5;
+  color: #78924f;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+.schedule-card h3 {
+  font-size: 19px;
+  letter-spacing: -0.03em;
+  line-height: 1.5;
+}
+.schedule-card p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+}
+.schedule-card p svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.schedule-card .button {
+  width: 100%;
+  margin-top: 14px;
+  font-size: 12px;
+}
+.booking-empty {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: #f0f4e8;
+  padding: 23px;
+  border-radius: 12px;
+  margin-block: 15px;
+}
+.booking-empty svg {
+  color: #829663;
+  flex-shrink: 0;
+}
+.booking-empty p {
+  font-size: 13px;
+  margin: 0;
+}
+.reservation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.reservation-card {
+  display: flex;
+  justify-content: space-between;
+  gap: 25px;
+  padding: 25px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.reservation-card h3 {
+  font-size: 21px;
+  margin-block: 14px 8px;
+}
+.reservation-card p {
+  margin-bottom: 9px;
+  font-size: 13px;
+}
+.reservation-card small {
+  color: #89937c;
+  font-size: 11px;
+}
+.reservation-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  min-width: 170px;
+}
+.reservation-actions .button {
+  font-size: 12px;
+}
+.hold-countdown {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  color: #829340;
+  font-size: 12px;
+  font-weight: 650;
+  margin-block: 7px;
+  white-space: nowrap;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 25px;
+  flex-wrap: wrap;
+}
+.inline-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-weight: 600;
+}
+.course-picker {
+  border: 1px solid #e0e6d6;
+  border-radius: 9px;
+  padding: 15px;
+}
+.field-caption {
+  display: block;
+  font-size: 12px;
+  font-weight: 550;
+  margin-bottom: 12px;
+}
+.selected-course {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+.selected-course strong {
+  font-size: 13px;
+}
+.selected-course button {
+  border: 0;
+  background: transparent;
+  font-size: 11px;
+}
+.course-picker-search {
+  margin-top: 12px;
+}
+.course-picker-search .admin-search {
+  flex-wrap: nowrap;
+}
+.course-picker-search .admin-search input {
+  max-width: none;
+}
+.course-picker-options {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.course-picker-options > button {
+  display: flex;
+  text-align: left;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid #e8ecdf;
+  border-radius: 7px;
+  background: #fbfcf8;
+  font-size: 12px;
+}
+.course-picker-options > button:hover {
+  background: #eef4e2;
+}
+.course-picker-options small {
+  font-size: 9px;
+  color: #8c987b;
+  flex-shrink: 0;
+}
+.table-actions {
+  display: flex;
+  gap: 4px;
+}
+.booking-filters {
+  flex-wrap: wrap;
+}
+.booking-filters select {
+  background: white;
+  border: 1px solid #dde4d5;
+  border-radius: 7px;
+  padding: 10px 13px;
+  font-size: 12px;
+  max-width: 100%;
+}
+@media (max-width: 1000px) {
+  .schedule-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .schedule-grid {
+    grid-template-columns: 1fr;
+  }
+  .reservation-card {
+    flex-direction: column;
+  }
+  .reservation-actions {
+    align-items: flex-start;
+  }
+  .course-schedules,
+  .my-reservations {
+    margin-top: 40px;
+    padding-top: 30px;
+  }
+  .admin-search {
+    flex-wrap: wrap;
+  }
+  .course-picker-options > button {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 * {
   box-sizing: border-box;
 }

@@ -100,11 +100,17 @@ export function Pagination({ page, limit, total, onPage }) {
         {total} {total === 1 ? 'registro' : 'registros'} · Página {page} de {pages}
       </span>
       <div>
-        <button aria-label="Página anterior" disabled={page <= 1} onClick={() => onPage(page - 1)}>
+        <button
+          type="button"
+          aria-label="Página anterior"
+          disabled={page <= 1}
+          onClick={() => onPage(page - 1)}
+        >
           <ArrowLeft size={16} />
         </button>
         <button
           aria-label="Página siguiente"
+          type="button"
           disabled={page >= pages}
           onClick={() => onPage(page + 1)}
         >

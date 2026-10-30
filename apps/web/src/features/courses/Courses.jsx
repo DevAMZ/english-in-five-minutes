@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, Check, Search, Sparkles, Target } from 'lucide-react';
 import { useResource } from '../../hooks/useResource';
 import { Button, currency, levelLabel, Pagination, ResourceState } from '../../components/ui';
-import { useAuth } from '../auth/AuthContext';
+import CourseSchedules from '../booking/CourseSchedules';
 
 export function CourseCard({ course, index = 0 }) {
   return (
@@ -116,8 +116,7 @@ export function CoursesPage() {
   );
 }
 export function CoursePage() {
-  const { slug } = useParams(),
-    { user } = useAuth();
+  const { slug } = useParams();
   const resource = useResource(`/courses/${encodeURIComponent(slug)}`);
   const course = resource.data?.course;
   return (
@@ -157,18 +156,19 @@ export function CoursePage() {
             <strong>
               {currency(course.price)} <small>MXN</small>
             </strong>
-            <p>Las inscripciones abrirán pronto. Crea tu cuenta para preparar tu perfil.</p>
-            <Link className="button button-primary" to={user ? '/mi-cuenta' : '/registro'}>
-              {user ? 'Ir a mi cuenta' : 'Crear mi cuenta'}
+            <p>Elige un horario y aparta tu lugar durante 15 minutos, sin cargos.</p>
+            <Link className="button button-primary" to="#horarios">
+              Ver horarios disponibles
               <ArrowUpRight size={18} />
             </Link>
             <small>
               <Check size={15} />
-              Sin cobros al crear tu cuenta
+              Apartado temporal, pendiente de confirmación
             </small>
           </aside>
         </div>
       )}
+      {course && <CourseSchedules slug={slug} />}
     </section>
   );
 }

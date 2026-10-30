@@ -16,6 +16,8 @@ import {
   AuditPage,
 } from './features/admin/AdminPages';
 import './styles/global.css';
+import AdminSchedules from './features/booking/AdminSchedules';
+import AdminReservations from './features/booking/AdminReservations';
 
 function NavigationEffects() {
   const { pathname, hash } = useLocation();
@@ -70,6 +72,8 @@ createRoot(document.getElementById('root')).render(
           >
             <Route index element={<DashboardPage />} />
             <Route path="cursos" element={<AdminCoursesPage />} />
+            <Route path="horarios" element={<AdminSchedules />} />
+            <Route path="reservas" element={<AdminReservations />} />
             <Route
               path="usuarios"
               element={

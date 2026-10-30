@@ -12,6 +12,18 @@ export function databaseError(error) {
     VALIDATION: [422, 'Revisa los datos del formulario.'],
     RESET_INVALID: [400, 'El enlace venció o ya fue utilizado. Solicita uno nuevo.'],
     LAST_SUPERADMIN: [409, 'Debe existir al menos un superadministrador activo.'],
+    SCHEDULE_DUPLICATE: [409, 'Ya existe ese horario para el curso. Edita el horario existente.'],
+    SCHEDULE_PAST: [409, 'El horario debe comenzar en una fecha futura.'],
+    SCHEDULE_INACTIVE: [409, 'Este horario ya no está disponible para nuevas reservas.'],
+    COURSE_UNAVAILABLE: [409, 'El curso no está disponible para esta operación.'],
+    NO_SEATS: [409, 'Ya no hay lugares disponibles en este horario. Elige otro.'],
+    CAPACITY_TOO_SMALL: [409, 'El cupo no puede ser menor que los lugares comprometidos.'],
+    SCHEDULE_COMMITTED: [
+      409,
+      'No se pueden cambiar el curso ni las fechas mientras haya apartados vigentes o inscripciones.',
+    ],
+    ALREADY_ENROLLED: [409, 'Ya tienes una inscripción confirmada para este horario.'],
+    RESERVATION_NOT_ACTIVE: [409, 'El apartado venció o ya no está disponible para cancelarse.'],
   };
   const known = messages[error.sqlMessage];
   if (known) return fail(known[1], known[0], error.sqlMessage);

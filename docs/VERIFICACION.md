@@ -1,10 +1,10 @@
-# Verificación de la primera entrega
+# Verificación del proyecto
 
 Fecha: 30 de octubre de 2026.
 
 | Comprobación                     | Resultado                                                                                                |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `npm test`                       | 23 pruebas aprobadas, incluida la regresión de procedimientos sin SELECT                                 |
+| `npm test`                       | 28 pruebas aprobadas, incluidas las validaciones de horarios y reservas                                  |
 | `npm run build`                  | Compilación correcta; advertencias no bloqueantes de las directivas de React Router al empaquetar la SPA |
 | `npm audit --audit-level=high`   | 0 vulnerabilidades conocidas reportadas                                                                  |
 | Inicio de Moleculer              | Correcto, en 127.0.0.1:3400                                                                              |
@@ -16,7 +16,7 @@ Fecha: 30 de octubre de 2026.
 | Servidor confirmado en Workbench | MySQL 8.0.46, usuario root@localhost; versión compatible                                                 |
 | `npm run db:setup`               | Migraciones 001 y 002 aplicadas; cuenta de aplicación creada con EXECUTE                                 |
 | `npm run db:check`               | Conexión y ejecución de procedimientos correctas con el usuario de la aplicación                         |
-| `npm run test:integration`       | 13 pruebas aprobadas contra MySQL real en una base temporal independiente                                |
+| `npm run test:integration`       | 26 pruebas aprobadas contra MySQL real en bases temporales independientes                                |
 | `npm run db:seed`                | Superadministrador personal y tres cursos de ejemplo creados correctamente                               |
 | Acceso con la cuenta personal    | Login y sesión persistente al recargar verificados en el navegador                                       |
 | Panel con datos reales           | 3 cursos publicados, 1 administrador, 0 alumnos y 0 borradores                                           |
@@ -47,4 +47,22 @@ Se ejecutaron las semillas con las credenciales personales configuradas en `.env
 
 La bitácora inicial está vacía porque no se han realizado cambios administrativos en esta base. Los cursos de ejemplo también aparecen en el sitio público. La captura del dashboard se conserva localmente en `.local/previews/panel-admin.jpg`, fuera de Git y sin contraseñas.
 
-El proyecto no tiene aún integración de cobros ni inscripciones. Las siguientes etapas están descritas en ROADMAP.md.
+## Segunda etapa: horarios, cupos y reservas
+
+Migraciones 003, 004 y 005 aplicadas sin modificar las migraciones previas. La cuenta de aplicación conserva EXECUTE como acceso a los datos. Compilación y formato correctos; la auditoría de dependencias reportó cero vulnerabilidades conocidas.
+
+Comprobaciones nuevas contra MySQL real:
+
+- Veinte solicitudes simultáneas para tres lugares: tres apartados y diecisiete rechazos por falta de cupo.
+- Reintentos del mismo alumno sin reservas duplicadas ni ampliación del vencimiento.
+- Cancelación por el propietario y liberación inmediata de cupo; reserva y cancelación concurrentes.
+- Apartados vencidos excluidos del cupo sin depender de una tarea programada.
+- Fechas futuras, fin posterior al inicio, cupos positivos, duplicados y permisos.
+- Protección de fechas y cupo con reservas vigentes o inscripciones confirmadas.
+- Conservación histórica de precio, título y fechas incluso tras reprogramar un horario cuya reserva fue cancelada.
+- Filtros, paginación, propiedad de los datos e inyección SQL.
+- Recorrido HTTP: crear horario, consultar disponibilidad, apartar, listar y cancelar.
+
+La sección pública del detalle de curso muestra los horarios y su estado vacío sin errores del navegador. La prueba visual del backoffice y los botones de reserva quedó pendiente: la herramienta de control de Chrome se detuvo al no poder identificar con certeza la URL de la ventana. No se crearon horarios de demostración ni apartados en la base personal durante esa revisión. Las pruebas automatizadas utilizaron recursos temporales que se eliminaron al finalizar.
+
+El proyecto aún no procesa cobros. Las siguientes etapas están descritas en ROADMAP.md.

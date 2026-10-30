@@ -5,6 +5,10 @@ export function useResource(path) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState({ data: null, loading: true, error: null });
   useEffect(() => {
+    if (!path) {
+      setState({ data: null, loading: false, error: null });
+      return;
+    }
     const controller = new AbortController();
     setState({ data: null, loading: true, error: null });
     api(path, { signal: controller.signal })

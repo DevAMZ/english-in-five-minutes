@@ -63,15 +63,17 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 
 ## Estado y alcance
 
-- Implementado: registro de alumnos; login con bcrypt; sesiones revocables con cookies HttpOnly; recuperación con token de un solo uso; perfil; roles; gestión de usuarios; cursos en borrador, publicados e inactivos; catálogo; filtros y paginación; dashboard y bitácora.
-- Pendiente de las siguientes etapas: horarios, cupos, reservas, checkout personalizado de Openpay, conciliación de pagos, compras y comprobantes. El sistema todavía **no procesa cobros**.
-- Verificado contra MySQL 8.0.46: 23 pruebas unitarias y HTTP, más 13 de integración, incluido el recorrido HTTP de autenticación y recuperación con persistencia real. Consulta [los resultados](docs/VERIFICACION.md).
+- Implementado: registro de alumnos; login con bcrypt; sesiones revocables con cookies HttpOnly; recuperación con token de un solo uso; perfil; roles; gestión de usuarios; cursos en borrador, publicados e inactivos; catálogo; filtros y paginación; dashboard; bitácora; horarios, cupos y apartados de 15 minutos con cancelación e historial.
+- Pendiente de las siguientes etapas: checkout personalizado de Openpay, conciliación de pagos, compras y comprobantes. El sistema todavía **no procesa cobros**.
+- Verificado contra MySQL 8.0.46: 28 pruebas unitarias y HTTP, más 26 de integración, incluidos recorridos HTTP de autenticación, recuperación, horarios y reservas con persistencia real y pruebas de concurrencia. Consulta [los resultados](docs/VERIFICACION.md).
 - Semillas y panel personal verificados: un superadministrador activo y tres cursos publicados. En una instalación nueva, completa `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `apps/api/.env` y ejecuta `npm run db:seed`. Las pruebas usan cuentas temporales independientes.
 
 ## Git y despliegue
 
-El repositorio local está inicializado en `codex/bootstrap`. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
+El repositorio local está inicializado en Git; esta etapa se desarrolla en `codex/schedules-reservations`. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
 
 Netlify alojará el frontend compilado mediante `netlify.toml`. Moleculer y MySQL necesitan alojamiento propio. Antes de publicar se debe configurar HTTPS, el origen permitido, SMTP y los secretos del servidor; también ejecutar las pruebas contra el MySQL de pruebas.
 
 Consulta [la arquitectura](docs/ARQUITECTURA.md) y [las etapas pendientes](docs/ROADMAP.md).
+
+Para administrar clases y apartados, consulta [Horarios, cupos y reservas](docs/HORARIOS_RESERVAS.md).

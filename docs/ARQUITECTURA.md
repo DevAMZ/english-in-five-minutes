@@ -39,9 +39,11 @@ React JSX → /api → Gateway Moleculer → Servicios → Repositorios
 
 ## Pruebas
 
+El módulo de reservas serializa las escrituras mediante un bloqueo del horario dentro de la transacción. Conserva snapshots del precio, título y fechas, y calcula la disponibilidad excluyendo los apartados vencidos. Consulta [el diseño y las reglas](HORARIOS_RESERVAS.md).
+
 `npm test` cubre validaciones, parametrización, alcance de procedimientos, permisos HTTP y ocultación de detalles internos. No sustituye las pruebas sobre MySQL real.
 
-`npm run test:integration` crea una base temporal independiente y verifica los procedimientos, restricciones de la cuenta de ejecución, Unicode, cargas de inyección SQL, revocación de sesiones y recuperación de contraseña. Necesita un servidor accesible y credenciales administrativas de desarrollo.
+`npm run test:integration` crea bases temporales independientes y verifica los procedimientos, restricciones de la cuenta de ejecución, Unicode, cargas de inyección SQL, revocación de sesiones, recuperación de contraseña, horarios y reservas simultáneas. Necesita un servidor accesible y credenciales administrativas de desarrollo.
 
 ## Siguiente integración de Openpay
 

@@ -6,7 +6,7 @@ import { fail } from '../lib/errors.js';
 export default {
   name: 'gateway',
   mixins: [ApiGateway],
-  dependencies: ['auth', 'academy'],
+  dependencies: ['auth', 'academy', 'booking'],
   settings: {
     port: config.port,
     ip: config.host,
@@ -19,7 +19,7 @@ export default {
         path: '/api',
         mappingPolicy: 'restrict',
         autoAliases: false,
-        whitelist: ['auth.*', 'academy.*'],
+        whitelist: ['auth.*', 'academy.*', 'booking.*'],
         bodyParsers: { json: { limit: '64kb' }, urlencoded: false },
         cors: {
           origin: [config.origin],
@@ -45,6 +45,13 @@ export default {
           'GET admin/courses': 'academy.adminCourses',
           'POST admin/courses': 'academy.saveCourse',
           'GET admin/audit': 'academy.audit',
+          'GET courses/:slug/schedules': 'booking.publicSchedules',
+          'GET admin/schedules': 'booking.adminSchedules',
+          'POST admin/schedules': 'booking.saveSchedule',
+          'GET admin/reservations': 'booking.adminReservations',
+          'GET reservations': 'booking.mine',
+          'POST reservations': 'booking.hold',
+          'POST reservations/:id/cancel': 'booking.cancel',
         },
         async onBeforeCall(ctx, route, req, res) {
           res.setHeader('Cache-Control', 'no-store');

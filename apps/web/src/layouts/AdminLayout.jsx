@@ -9,6 +9,8 @@ import {
   Menu,
   Users,
   X,
+  CalendarDays,
+  CalendarCheck2,
 } from 'lucide-react';
 import { Brand, Notice, roleLabel } from '../components/ui';
 import { useAuth } from '../features/auth/AuthContext';
@@ -24,6 +26,8 @@ export default function AdminLayout() {
       '/admin/cursos': 'Cursos',
       '/admin/usuarios': 'Usuarios',
       '/admin/bitacora': 'Bitácora',
+      '/admin/horarios': 'Horarios y cupos',
+      '/admin/reservas': 'Reservas',
     }[location.pathname] || 'Administración';
   return (
     <div className="admin-shell">
@@ -38,6 +42,14 @@ export default function AdminLayout() {
           <NavLink to="/admin/cursos">
             <BookOpen size={20} />
             Cursos
+          </NavLink>
+          <NavLink to="/admin/horarios">
+            <CalendarDays size={20} />
+            Horarios y cupos
+          </NavLink>
+          <NavLink to="/admin/reservas">
+            <CalendarCheck2 size={20} />
+            Reservas
           </NavLink>
           {user.role === 'superadmin' && (
             <>

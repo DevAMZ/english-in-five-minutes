@@ -8,7 +8,9 @@ MySQL conectado, migraciones y semillas aplicadas. Aprobadas 23 pruebas unitaria
 
 ## Segunda etapa: horarios y reservas
 
-Procedimientos para horarios, cupos y reservas, control de concurrencia y apartados de 15 minutos. Bloquear cambios de horarios con inscripciones y reducciones de cupo incompatibles. Probar reservas simultáneas contra MySQL.
+Implementados procedimientos, transacciones por horario, cupos y apartados de 15 minutos, cancelación por el propietario, vencimiento efectivo e historial de precio, título y fechas. El backoffice permite gestionar horarios y consultar reservas; el detalle del curso permite apartar y Mi cuenta muestra el historial y el contador.
+
+Verificadas 28 pruebas unitarias y HTTP y 26 de integración contra MySQL. La prueba de 20 alumnos para tres lugares genera exactamente tres apartados. Migraciones 003, 004 y 005 aplicadas en la base personal. Compilación, formato y revisión de dependencias correctos. La sección pública de horarios fue revisada en el navegador; la revisión visual del backoffice quedó pendiente al detenerse el control de Chrome por no poder verificar su URL. El recorrido completo por HTTP con MySQL sí pasó en una base temporal.
 
 ## Tercera etapa: Openpay personalizado
 
