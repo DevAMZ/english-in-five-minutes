@@ -31,7 +31,8 @@ export async function executeProcedure(pool, name, params = []) {
   }
   const placeholders = params.map(() => '?').join(', ');
   const [sets] = await pool.execute(`CALL ${name}(${placeholders})`, params);
-  return sets.filter(Array.isArray);
+  // Un CALL sin SELECT devuelve ResultSetHeader, no una lista de resultados.
+  return Array.isArray(sets) ? sets.filter(Array.isArray) : [];
 }
 
 export const call = (ctx, name, params = []) => ctx.call('db.procedure', { name, params });

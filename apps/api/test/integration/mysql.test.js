@@ -1,7 +1,7 @@
 import { before, after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile, readdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import mysql from 'mysql2/promise';
 import bcrypt from 'bcrypt';
@@ -9,13 +9,16 @@ import { config, projectRoot } from '../../src/config.js';
 import { executeProcedure, first } from '../../src/repositories/procedures.js';
 import { sqlStatements } from '../../src/lib/sql-script.js';
 import { hash, newToken } from '../../src/lib/security.js';
+import { createBroker } from '../../src/broker.js';
+import { createDatabasePool } from '../../src/repositories/pool.js';
 
 // Nunca usa DB_NAME para crear o borrar una base. Cada ejecución crea un nombre propio.
 const suffix = randomBytes(6).toString('hex'),
   database = `eifm_test_${suffix}`,
   username = `eifm_test_${suffix}`;
 const runtimePassword = randomBytes(24).toString('hex');
-let admin, runtime, userId, userHash;
+let admin, runtime, userId, userHash, superadminId;
+const runtimeConfig = { ...config.db, database, user: username, password: runtimePassword };
 before(async () => {
   admin = await mysql.createConnection({
     ...config.db,
@@ -52,6 +55,17 @@ before(async () => {
       userHash,
     ]),
   ).id;
+  superadminId = first(
+    await executeProcedure(runtime, 'sp_auth_signup', [
+      'Administrador',
+      'Pruebas',
+      'admin@example.invalid',
+      null,
+      userHash,
+    ]),
+  ).id;
+  // Preparación exclusiva de la base temporal con la cuenta administrativa.
+  await admin.execute("UPDATE users SET role = 'superadmin' WHERE id = ?", [superadminId]);
 });
 after(async () => {
   await runtime?.end();
@@ -123,4 +137,302 @@ test('La recuperación invalida sesiones y el token solo puede usarse una vez', 
     () => executeProcedure(runtime, 'sp_auth_session_create', [userId, hash(newToken()), userHash]),
     (error) => error.sqlMessage === 'UNAUTHORIZED',
   );
+});
+
+test('Los cursos se crean, publican y actualizan preservando SQL como texto y los emojis', async () => {
+  const title = "Inglés práctico '; DROP TABLE users; --";
+  const id = first(
+    await executeProcedure(runtime, 'sp_course_save', [
+      superadminId,
+      null,
+      'ingles-practico',
+      title,
+      'Conversación y confianza ✨',
+      'Aprende inglés con María y José. 🚀',
+      '1299.99',
+      'beginner',
+      'published',
+    ]),
+  ).id;
+  const course = first(await executeProcedure(runtime, 'sp_course_get', ['ingles-practico']));
+  assert.equal(course.id, id);
+  assert.equal(course.title, title);
+  assert.equal(course.summary, 'Conversación y confianza ✨');
+  assert.equal(course.price, '1299.99');
+  const found = await executeProcedure(runtime, 'sp_courses_list', [true, null, title, 1, 20]);
+  assert.equal(found[0].length, 1);
+  assert.equal(Number(found[1][0].total), 1);
+  await executeProcedure(runtime, 'sp_course_save', [
+    superadminId,
+    id,
+    'ingles-practico',
+    title,
+    'Conversación y confianza ✨',
+    'Aprende inglés con María y José. 🚀',
+    '1399.50',
+    'beginner',
+    'inactive',
+  ]);
+  assert.equal(first(await executeProcedure(runtime, 'sp_course_get', ['ingles-practico'])), null);
+  assert.ok(first(await executeProcedure(runtime, 'sp_auth_find', ['maria@example.com'])));
+});
+
+test('MySQL rechaza cursos publicados inválidos y precios no positivos', async () => {
+  for (const price of ['0.00', '-1.00', null]) {
+    await assert.rejects(
+      () =>
+        executeProcedure(runtime, 'sp_course_save', [
+          superadminId,
+          null,
+          `invalido-${String(price).replace(/[^a-z0-9]/g, '')}`,
+          'Curso inválido',
+          'Descripción corta',
+          'Descripción completa',
+          price,
+          'beginner',
+          'published',
+        ]),
+      (error) => error.sqlMessage === 'VALIDATION',
+    );
+  }
+});
+
+test('Usuarios, cursos y bitácora respetan paginación y permisos en MySQL', async () => {
+  const users = await executeProcedure(runtime, 'sp_users_list', [superadminId, '', 1, 1]);
+  assert.equal(users[0].length, 1);
+  assert.ok(Number(users[1][0].total) >= 2);
+  assert.equal(
+    (await executeProcedure(runtime, 'sp_users_list', [superadminId, "' OR 1=1 --", 1, 20]))[0]
+      .length,
+    0,
+  );
+  for (const [name, args] of [
+    ['sp_users_list', [superadminId, '', 1, 50000]],
+    ['sp_courses_list', [true, null, '', -1, 20]],
+    ['sp_audit_list', [superadminId, 1, 50000]],
+  ])
+    await assert.rejects(
+      () => executeProcedure(runtime, name, args),
+      (error) => error.sqlMessage === 'VALIDATION',
+    );
+  const audit = await executeProcedure(runtime, 'sp_audit_list', [superadminId, 1, 20]);
+  assert.ok(audit[0].some((row) => row.action === 'course.saved'));
+  assert.ok(audit[0].some((row) => row.action === 'password.reset'));
+  const dashboard = first(await executeProcedure(runtime, 'sp_dashboard', [superadminId]));
+  assert.ok(Number(dashboard.students) >= 1);
+  await assert.rejects(
+    () => executeProcedure(runtime, 'sp_dashboard', [userId]),
+    (error) => error.sqlMessage === 'FORBIDDEN',
+  );
+});
+
+test('El último superadministrador no puede desactivarse ni perder su rol', async () => {
+  for (const [role, active] of [
+    ['student', true],
+    ['superadmin', false],
+  ]) {
+    await assert.rejects(
+      () => executeProcedure(runtime, 'sp_user_access', [superadminId, superadminId, role, active]),
+      (error) => error.sqlMessage === 'LAST_SUPERADMIN',
+    );
+  }
+  assert.equal(
+    first(await executeProcedure(runtime, 'sp_auth_find', ['admin@example.invalid'])).active,
+    1,
+  );
+});
+
+test('La modificación de acceso revoca las sesiones y conserva el perfil con acentos', async () => {
+  const id = first(
+    await executeProcedure(runtime, 'sp_auth_signup', [
+      'Andrés',
+      'Pérez',
+      'acceso@example.invalid',
+      null,
+      userHash,
+    ]),
+  ).id;
+  const token = newToken();
+  await executeProcedure(runtime, 'sp_auth_session_create', [id, hash(token), userHash]);
+  const profile = first(
+    await executeProcedure(runtime, 'sp_user_profile', [id, 'Ángel', 'Muñoz', '+52 55 1234 5678']),
+  );
+  assert.equal(profile.first_name, 'Ángel');
+  await executeProcedure(runtime, 'sp_user_access', [superadminId, id, 'admin', true]);
+  assert.equal(first(await executeProcedure(runtime, 'sp_auth_session_get', [hash(token)])), null);
+  assert.equal(
+    first(await executeProcedure(runtime, 'sp_auth_find', ['acceso@example.invalid'])).role,
+    'admin',
+  );
+  await executeProcedure(runtime, 'sp_auth_session_create', [id, hash(newToken()), userHash]);
+  await executeProcedure(runtime, 'sp_user_access', [superadminId, id, 'admin', false]);
+  await assert.rejects(
+    () => executeProcedure(runtime, 'sp_auth_session_create', [id, hash(newToken()), userHash]),
+    (error) => error.sqlMessage === 'UNAUTHORIZED',
+  );
+});
+
+test('Los límites de intentos se guardan en MySQL y un nuevo enlace invalida el anterior', async () => {
+  const account = hash('limits-account'),
+    ip = hash('limits-ip');
+  for (let i = 0; i < 5; i++) await executeProcedure(runtime, 'sp_auth_failure', [account, ip]);
+  assert.equal(
+    Number(first(await executeProcedure(runtime, 'sp_auth_limits', [account, ip])).failures),
+    5,
+  );
+  const scope = hash('request-scope');
+  for (let i = 0; i < 5; i++)
+    assert.equal(
+      first(await executeProcedure(runtime, 'sp_request_limit', [scope, 5, 900])).allowed,
+      1,
+    );
+  assert.equal(
+    first(await executeProcedure(runtime, 'sp_request_limit', [scope, 5, 900])).allowed,
+    0,
+  );
+  const oldToken = newToken(),
+    currentToken = newToken();
+  await executeProcedure(runtime, 'sp_auth_reset_start', ['maria@example.com', hash(oldToken)]);
+  await executeProcedure(runtime, 'sp_auth_reset_start', ['maria@example.com', hash(currentToken)]);
+  await assert.rejects(
+    () => executeProcedure(runtime, 'sp_auth_reset_finish', [hash(oldToken), userHash]),
+    (error) => error.sqlMessage === 'RESET_INVALID',
+  );
+  await executeProcedure(runtime, 'sp_auth_reset_finish', [hash(currentToken), userHash]);
+});
+
+test('Dos conexiones simultáneas no pueden consumir el mismo enlace de recuperación', async () => {
+  const token = newToken();
+  await executeProcedure(runtime, 'sp_auth_reset_start', ['maria@example.com', hash(token)]);
+  const connections = await Promise.all([
+    mysql.createConnection(runtimeConfig),
+    mysql.createConnection(runtimeConfig),
+  ]);
+  try {
+    const results = await Promise.allSettled(
+      connections.map((connection) =>
+        executeProcedure(connection, 'sp_auth_reset_finish', [hash(token), userHash]),
+      ),
+    );
+    assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+    assert.equal(results.filter((result) => result.status === 'rejected').length, 1);
+    assert.equal(
+      results.find((result) => result.status === 'rejected').reason.sqlMessage,
+      'RESET_INVALID',
+    );
+  } finally {
+    await Promise.all(connections.map((connection) => connection.end()));
+  }
+});
+
+test('HTTP y MySQL: registro, login, perfil, logout y recuperación completa', async () => {
+  const previousTransport = process.env.MAIL_TRANSPORT;
+  process.env.MAIL_TRANSPORT = 'file';
+  const broker = createBroker({ logger: false });
+  const dbService = broker.getLocalService('db');
+  await dbService.pool.end();
+  dbService.pool = createDatabasePool(runtimeConfig);
+  broker.getLocalService('gateway').settings.port = 0;
+  const email = `http-${suffix}@example.invalid`,
+    password = 'Contraseña HTTP segura 123';
+  const ownedFiles = new Set();
+  try {
+    await broker.start();
+    const base = `http://127.0.0.1:${broker.getLocalService('gateway').server.address().port}/api`;
+    async function request(route, { method = 'GET', body, cookie } = {}) {
+      const response = await fetch(`${base}${route}`, {
+        method,
+        headers: {
+          Origin: config.origin,
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      return {
+        status: response.status,
+        data: await response.json(),
+        cookie: response.headers.get('set-cookie')?.split(';')[0],
+      };
+    }
+    assert.equal((await request('/health')).status, 200);
+    assert.equal(
+      (
+        await request('/auth/signup', {
+          method: 'POST',
+          body: {
+            firstName: 'María',
+            lastName: 'García',
+            email,
+            password,
+            confirmPassword: password,
+          },
+        })
+      ).status,
+      201,
+    );
+    const signedIn = await request('/auth/login', { method: 'POST', body: { email, password } });
+    assert.equal(signedIn.status, 200);
+    assert.ok(signedIn.cookie);
+    assert.equal(signedIn.data.user.role, 'student');
+    assert.equal(Object.hasOwn(signedIn.data.user, 'password_hash'), false);
+    assert.equal((await request('/auth/me', { cookie: signedIn.cookie })).data.user.email, email);
+    assert.equal((await request('/admin/users', { cookie: signedIn.cookie })).status, 403);
+    assert.equal(
+      (
+        await request('/profile', {
+          method: 'PATCH',
+          cookie: signedIn.cookie,
+          body: { firstName: 'José', lastName: 'García', phone: '' },
+        })
+      ).data.user.first_name,
+      'José',
+    );
+    assert.equal(
+      (await request('/auth/logout', { method: 'POST', cookie: signedIn.cookie, body: {} })).status,
+      200,
+    );
+    assert.equal((await request('/auth/me', { cookie: signedIn.cookie })).data.user, null);
+    const active = await request('/auth/login', { method: 'POST', body: { email, password } });
+    assert.equal(active.status, 200);
+    assert.equal(
+      (await request('/auth/forgot-password', { method: 'POST', body: { email } })).status,
+      200,
+    );
+    let recoveryToken;
+    for (const file of await readdir(config.mailDirectory)) {
+      if (!file.endsWith('.eml')) continue;
+      const source = await readFile(path.join(config.mailDirectory, file), 'utf8');
+      if (!source.includes(`To: ${email}`)) continue;
+      ownedFiles.add(file);
+      recoveryToken = source
+        .replace(/=\r?\n/g, '')
+        .match(/restablecer-contrasena#([a-f0-9]{64})/)?.[1];
+    }
+    assert.ok(recoveryToken, 'La recuperación debe generar un correo local con un token.');
+    const changed = 'Mi nueva contraseña HTTP 456';
+    const resetBody = { token: recoveryToken, password: changed, confirmPassword: changed };
+    assert.equal(
+      (await request('/auth/reset-password', { method: 'POST', body: resetBody })).status,
+      200,
+    );
+    assert.equal((await request('/auth/me', { cookie: active.cookie })).data.user, null);
+    assert.equal(
+      (await request('/auth/reset-password', { method: 'POST', body: resetBody })).status,
+      400,
+    );
+    assert.equal(
+      (await request('/auth/login', { method: 'POST', body: { email, password: changed } })).status,
+      200,
+    );
+    assert.equal(
+      (await request('/auth/login', { method: 'POST', body: { email, password } })).status,
+      401,
+    );
+  } finally {
+    await broker.stop();
+    if (previousTransport === undefined) delete process.env.MAIL_TRANSPORT;
+    else process.env.MAIL_TRANSPORT = previousTransport;
+    for (const file of ownedFiles) await unlink(path.join(config.mailDirectory, file));
+  }
 });

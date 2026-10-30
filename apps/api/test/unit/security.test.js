@@ -97,6 +97,11 @@ test('No se pueden inyectar nombres de procedimientos ni propiedades heredadas',
 test('Un número incorrecto de parámetros se rechaza antes de consultar MySQL', async () => {
   await assert.rejects(() => executeProcedure({}, 'sp_auth_find', []), TypeError);
 });
+
+test('Los procedimientos sin SELECT aceptan la confirmación de MySQL sin fallar', async () => {
+  const pool = { execute: async () => [{ affectedRows: 1, warningStatus: 0 }, undefined] };
+  assert.deepEqual(await executeProcedure(pool, 'sp_auth_session_delete', [hash(newToken())]), []);
+});
 test('Publicar exige contenido y un precio válido; se permiten borradores incompletos', () => {
   const course = {
     slug: 'mi-curso',

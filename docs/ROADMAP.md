@@ -4,7 +4,7 @@
 
 Código disponible: estructura Git, React JSX, Moleculer, SQL versionado, login, recuperación, perfil, roles, usuarios, catálogo, edición de cursos, dashboard inicial y bitácora.
 
-Para dar esta etapa por verificada: conectar MySQL, aplicar migraciones y semillas, ejecutar la integración y comprobar en el navegador registro, login, recuperación y administración con datos reales.
+MySQL conectado y migraciones aplicadas. Aprobadas 23 pruebas unitarias y HTTP y 13 de integración, incluido el recorrido HTTP de autenticación, recuperación y persistencia real. Falta configurar el superadministrador personal, ejecutar las semillas y comprobar visualmente el panel con esa cuenta.
 
 ## Segunda etapa: horarios y reservas
 
