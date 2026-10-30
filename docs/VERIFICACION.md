@@ -17,6 +17,12 @@ Fecha: 30 de octubre de 2026.
 | `npm run db:setup`               | Migraciones 001 y 002 aplicadas; cuenta de aplicación creada con EXECUTE                                 |
 | `npm run db:check`               | Conexión y ejecución de procedimientos correctas con el usuario de la aplicación                         |
 | `npm run test:integration`       | 13 pruebas aprobadas contra MySQL real en una base temporal independiente                                |
+| `npm run db:seed`                | Superadministrador personal y tres cursos de ejemplo creados correctamente                               |
+| Acceso con la cuenta personal    | Login y sesión persistente al recargar verificados en el navegador                                       |
+| Panel con datos reales           | 3 cursos publicados, 1 administrador, 0 alumnos y 0 borradores                                           |
+| Pantallas administrativas        | Cursos, filtro, formulario de edición, usuarios y bitácora revisados                                     |
+| Panel en móvil                   | Navegación mediante menú y tablas sin desbordamiento horizontal de la página                             |
+| Catálogo público con semillas    | Tres cursos visibles con títulos, descripciones, precios y acentos correctos                             |
 
 Las pruebas verifican validaciones, llamadas parametrizadas, restricciones del repositorio y controles HTTP. La integración ejecutó los procedimientos contra MySQL 8.0.46 y comprobó las cargas de inyección SQL incluidas en la suite. Esto acredita los escenarios probados, sin constituir una auditoría completa de seguridad.
 
@@ -37,6 +43,8 @@ Los escenarios de integración aprobados incluyen:
 
 La base y la cuenta temporales de la prueba se eliminan al finalizar. Las credenciales permanecen en `.env`, excluido de Git. El correo de prueba se guarda localmente y se elimina al terminar; no se envían mensajes a destinatarios reales.
 
-Para habilitar el superadministrador personal y los cursos de ejemplo en la base de la aplicación, aún falta completar BOOTSTRAP_ADMIN_EMAIL y BOOTSTRAP_ADMIN_PASSWORD en apps/api/.env y ejecutar npm run db:seed. El recorrido visual del panel con esa cuenta personal queda pendiente.
+Se ejecutaron las semillas con las credenciales personales configuradas en `.env`. La revisión visual confirmó el acceso como superadministrador, la persistencia de la sesión al recargar, los indicadores iniciales y las pantallas de cursos, usuarios y bitácora. El filtro de cursos encontró el curso de entrevistas y su formulario mostró correctamente los datos guardados. La revisión no modificó cursos ni permisos personales.
+
+La bitácora inicial está vacía porque no se han realizado cambios administrativos en esta base. Los cursos de ejemplo también aparecen en el sitio público. La captura del dashboard se conserva localmente en `.local/previews/panel-admin.jpg`, fuera de Git y sin contraseñas.
 
 El proyecto no tiene aún integración de cobros ni inscripciones. Las siguientes etapas están descritas en ROADMAP.md.

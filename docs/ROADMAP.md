@@ -4,7 +4,7 @@
 
 Código disponible: estructura Git, React JSX, Moleculer, SQL versionado, login, recuperación, perfil, roles, usuarios, catálogo, edición de cursos, dashboard inicial y bitácora.
 
-MySQL conectado y migraciones aplicadas. Aprobadas 23 pruebas unitarias y HTTP y 13 de integración, incluido el recorrido HTTP de autenticación, recuperación y persistencia real. Falta configurar el superadministrador personal, ejecutar las semillas y comprobar visualmente el panel con esa cuenta.
+MySQL conectado, migraciones y semillas aplicadas. Aprobadas 23 pruebas unitarias y HTTP y 13 de integración, incluido el recorrido HTTP de autenticación, recuperación y persistencia real. Verificado visualmente el panel con la cuenta personal de superadministrador, los tres cursos de ejemplo, los filtros, el formulario de edición, los usuarios, la bitácora y la sesión al recargar. Esta primera entrega queda verificada; las siguientes funcionalidades continúan en las etapas posteriores.
 
 ## Segunda etapa: horarios y reservas
 

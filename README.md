@@ -66,7 +66,7 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 - Implementado: registro de alumnos; login con bcrypt; sesiones revocables con cookies HttpOnly; recuperación con token de un solo uso; perfil; roles; gestión de usuarios; cursos en borrador, publicados e inactivos; catálogo; filtros y paginación; dashboard y bitácora.
 - Pendiente de las siguientes etapas: horarios, cupos, reservas, checkout personalizado de Openpay, conciliación de pagos, compras y comprobantes. El sistema todavía **no procesa cobros**.
 - Verificado contra MySQL 8.0.46: 23 pruebas unitarias y HTTP, más 13 de integración, incluido el recorrido HTTP de autenticación y recuperación con persistencia real. Consulta [los resultados](docs/VERIFICACION.md).
-- Para acceder con tu superadministrador personal, completa `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `apps/api/.env` y ejecuta `npm run db:seed`. Las pruebas usan cuentas temporales independientes.
+- Semillas y panel personal verificados: un superadministrador activo y tres cursos publicados. En una instalación nueva, completa `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `apps/api/.env` y ejecuta `npm run db:seed`. Las pruebas usan cuentas temporales independientes.
 
 ## Git y despliegue
 
