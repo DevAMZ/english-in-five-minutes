@@ -10,6 +10,7 @@
     "db:setup": "node scripts/database.mjs setup",
     "db:seed": "node scripts/database.mjs seed",
     "mail:inbox": "node scripts/mail-inbox.mjs",
+    "mail:check": "node scripts/mail-check.mjs",
     "test": "node --test test/unit/*.test.js",
     "test:integration": "node --test --test-concurrency=1 test/integration/*.test.js"
   },

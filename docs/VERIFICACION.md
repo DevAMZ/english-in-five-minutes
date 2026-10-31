@@ -117,3 +117,15 @@ La revisión visual utilizó una cuenta ficticia y una base temporal. Se comprob
 Las evidencias se conservan fuera de Git en `.local/previews/reasignacion-horario.png`, `.local/previews/reembolso-confirmado-sandbox.png` y `.local/previews/panel-reembolsos-sandbox.png`. La reasignación completa está verificada por HTTP con proveedor simulado y MySQL real; su selector también fue comprobado visualmente. El reembolso completo se verificó además con el proveedor sandbox real. Los recursos temporales se eliminan al cerrar la revisión; el cargo y su devolución permanecen en el historial sandbox de Openpay.
 
 Los resultados inciertos quedan en verificación y requieren conciliación o seguimiento con Openpay. No se ofrecen reenvíos automáticos ni confirmaciones manuales sin evidencia. Esta etapa resuelve revisiones; devoluciones de inscripciones ordinarias ya confirmadas, contracargos y reembolsos parciales siguen fuera de alcance.
+
+## Correo de recuperación con Resend
+
+Integración lista en código y documentada con la API oficial. Se conserva el flujo de recuperación mediante los procedimientos existentes, la plantilla UTF-8 en español, el token de un solo uso, su vigencia de 20 minutos y la revocación de sesiones. No fueron necesarias migraciones SQL ni dependencias nuevas.
+
+Suite vigente: **45 pruebas unitarias y HTTP + 55 de integración = 100**. Las pruebas verifican el contrato HTTP de Resend con un proveedor simulado: Bearer, payload HTML/texto, hash del token como referencia, cuerpos idénticos en reintentos, timeout, 5xx, límites cortos/largos, cuotas, credenciales rechazadas y respuestas incompletas. Se verificó que los errores no expongan claves, destinatarios ni mensajes privados y que no haya una alternativa silenciosa al buzón local cuando Resend está seleccionado.
+
+El recorrido HTTP con MySQL real y Resend simulado completó registro, login, recuperación, extracción del token del mensaje capturado únicamente por el test, consumo del enlace, revocación de la sesión anterior, acceso con la contraseña nueva y rechazo del enlace reutilizado. Una dirección inexistente no envió correo y un rechazo del proveedor mantuvo la misma respuesta pública genérica. Los recursos temporales se eliminaron al finalizar y la suite no hizo envíos externos.
+
+Se preparó `RESEND_API_KEY` vacío en el `.env` local. Mientras faltan la clave y la elección del remitente personal o de prueba, la instalación conserva su transporte anterior. La conexión y entrega real con Resend quedan pendientes de esa configuración; las pruebas de esta etapa no enviaron correos externos.
+
+`npm run mail:check` valida la configuración local sin mostrar la clave ni enviar mensajes. La guía `CORREO_RESEND.md` explica cómo crear una clave de envío, probar con `onboarding@resend.dev` para el correo de la propia cuenta y verificar después un dominio propio.

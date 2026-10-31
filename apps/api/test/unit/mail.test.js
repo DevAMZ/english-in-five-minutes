@@ -5,13 +5,13 @@ import path from 'node:path';
 import { ServiceBroker } from 'moleculer';
 import { config } from '../../src/config.js';
 import mailer from '../../src/services/mailer.service.js';
-import { newToken } from '../../src/lib/security.js';
+import { newToken, hash } from '../../src/lib/security.js';
 
 test('La recuperación genera un correo local con enlace, vigencia y texto Unicode, sin SMTP', async () => {
   const previous = process.env.MAIL_TRANSPORT;
   process.env.MAIL_TRANSPORT = 'file';
   const token = newToken(),
-    suffix = `-${token.slice(0, 8)}.eml`;
+    suffix = `-${hash(token).slice(0, 12)}.eml`;
   const broker = new ServiceBroker({ logger: false });
   broker.createService(mailer);
   try {

@@ -52,3 +52,9 @@ Formulario propio en React → Openpay.js para tokenización y dispositivo antif
 Las llaves privadas están exclusivamente en el backend. Los servicios propios no reciben PAN ni CVV. La orden se persiste antes del cargo y un timeout se concilia sin repetir el POST. La confirmación comparte el bloqueo del horario con las reservas y ajustes de cupo. Consulta [el flujo, las reglas y la configuración](OPENPAY_SANDBOX.md).
 
 Las revisiones se resuelven mediante una reasignación transaccional o una devolución total autorizada por superadministrador. La resolución es única por pago y guarda motivo, actor y fechas. La solicitud de devolución se confirma en MySQL antes del POST al proveedor y se concilia con evidencia de Openpay, sin reenviar operaciones inciertas. Las reasignaciones crean una inscripción nueva y enlazan la reserva original; los horarios se bloquean en orden ascendente. Consulta [el diseño de resoluciones](RESOLUCIONES_PAGOS.md).
+
+## Correo por API
+
+El servicio protegido `mailer.passwordReset` conserva el contrato del flujo de autenticación y añade Resend como transporte recomendado. Su adaptador usa fetch nativo contra el endpoint fijo HTTPS, una clave del backend y una referencia de idempotencia derivada del hash del token. Reutiliza cuerpo y referencia en reintentos acotados de fallos transitorios; no repite rechazos permanentes ni cuotas agotadas. Los errores se sanitizan y la respuesta pública de recuperación sigue siendo genérica.
+
+Los procedimientos de recuperación, su vigencia y la revocación de sesiones permanecen vigentes. Las pruebas usan Resend simulado y MySQL real sin enviar mensajes externos; `file` conserva el buzón aislado de desarrollo y `smtp` compatibilidad opcional. No se añadió una cola durable ni un webhook de entrega; la aceptación de la API no equivale a entrega en la bandeja. Consulta [la configuración de Resend](CORREO_RESEND.md).

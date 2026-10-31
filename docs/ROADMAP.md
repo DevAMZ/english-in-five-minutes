@@ -20,6 +20,8 @@ Implementado y verificado: migraciones 006–008, checkout propio, retorno 3D Se
 
 Las resoluciones de revisión y reembolsos totales sandbox ya están implementados con sus reglas aprobadas. Las migraciones 009–011 incorporan historial, reasignación transaccional y devolución durable con conciliación. Suite vigente: 38 pruebas unitarias/HTTP y 54 de integración. Se verificó una devolución total de $1.00 MXN con el proveedor sandbox real. Los contracargos, reembolsos parciales y devoluciones de inscripciones ordinarias confirmadas quedan para reglas posteriores.
 
+Integración Resend añadida para recuperación de contraseña: API HTTPS, idempotencia, reintentos acotados y diagnóstico sin secretos. Suite actualizada: 45 pruebas unitarias/HTTP y 55 de integración. Recuperación completa verificada con MySQL real y proveedor simulado; activación y entrega real pendientes de la clave y el remitente personal o de prueba.
+
 ## Cuarta etapa: experiencia y publicación
 
 Rutas de aprendizaje y progreso, contenido adicional del sitio, indicadores de compras, pruebas de recorridos completos y despliegue. Conectar el repositorio remoto, Netlify para React y alojamiento para Moleculer/MySQL. Configurar SMTP real, HTTPS y copias de seguridad.

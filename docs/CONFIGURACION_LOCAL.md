@@ -53,15 +53,21 @@ Si la cuenta `eifm_app` ya existía con otra contraseña, `db:setup` no cambia s
 
 Las migraciones ya aplicadas no se editan: se añade una migración nueva para el siguiente cambio. Si una migración falla antes de registrarse, revisa el error y los objetos parcialmente creados antes de volver a aplicarla; MySQL no revierte todo el DDL mediante una transacción.
 
-## 3. Probar correo sin pagar
+## 3. Correo con Resend
 
-La configuración inicial es:
+La configuración recomendada para el correo ahora es Resend:
 
 ```dotenv
-MAIL_TRANSPORT=file
+MAIL_TRANSPORT=resend
+MAIL_FROM="English in Five Minutes <onboarding@resend.dev>"
+RESEND_API_KEY=PEGA_AQUI_TU_CLAVE_DE_ENVIO
 ```
 
-No se envía ningún correo a Internet. Para comprobar la recuperación:
+Usa una clave propia del proyecto con permiso de envío. El remitente de prueba entrega únicamente al correo de tu cuenta de Resend; para otros alumnos configura un dominio personal verificado. Consulta [la guía completa de Resend y dominios](CORREO_RESEND.md), ejecuta `npm run mail:check` y reinicia el API después de guardar `.env`.
+
+### Buzón local solo para pruebas sin envíos externos
+
+Para las pruebas automatizadas o una revisión sin conexión, selecciona `MAIL_TRANSPORT=file`. Para comprobar la recuperación en ese modo:
 
 1. Crea una cuenta o prepara el superadministrador.
 2. Abre `http://127.0.0.1:5173/recuperar-contrasena` e introduce su correo.
@@ -96,9 +102,9 @@ Reinicia el API después de cambiar `.env`. Visita `http://127.0.0.1:8025` para 
 
 ## 5. Correo para producción
 
-Para entregar mensajes a correos reales necesitas un proveedor SMTP y un remitente autorizado. Algunos proveedores tienen planes gratuitos con límites; el coste depende del volumen y de su oferta vigente. No hace falta contratarlo para esta etapa.
+Para entregar mensajes a los alumnos se utiliza Resend mediante su API y un remitente de un dominio propio verificado. SMTP queda como alternativa opcional. El remitente `onboarding@resend.dev` se utiliza exclusivamente en desarrollo.
 
-Al publicar se configurarán el dominio remitente, SPF, DKIM, DMARC y las credenciales SMTP. No se deshabilitará la validación de certificados TLS. `MAIL_TRANSPORT=file` está bloqueado en producción.
+Al publicar se configurarán el dominio remitente, SPF, DKIM, DMARC y RESEND_API_KEY. No se deshabilita la validación de certificados TLS. `MAIL_TRANSPORT=file` y el remitente de prueba de Resend están bloqueados en producción.
 
 ## Errores habituales
 

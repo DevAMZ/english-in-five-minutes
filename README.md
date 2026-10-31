@@ -7,7 +7,7 @@ Plataforma personal de cursos de inglés con React JSX, Node.js, Moleculer y MyS
 - Node.js 22.12 o posterior.
 - MySQL **Server** 8.0.16 o posterior. Workbench es el cliente; tenerlo instalado no significa que el servidor esté iniciado.
 - Git.
-- No hace falta contratar SMTP para desarrollar: el transporte `file` guarda los correos en un buzón local.
+- Resend entrega los correos por API. Puedes empezar con su remitente de prueba para tu propio correo y configurar después tu dominio personal. El transporte `file` queda disponible para las pruebas sin envíos externos.
 
 ## Preparación
 
@@ -47,17 +47,18 @@ scripts/              Preparación del entorno
 
 ## Comandos
 
-| Comando                    | Función                                                         |
-| -------------------------- | --------------------------------------------------------------- |
-| `npm run dev`              | Arranca el frontend y el API                                    |
-| `npm run build`            | Compila React para producción                                   |
-| `npm start`                | Arranca únicamente el backend                                   |
-| `npm run db:setup`         | Aplica las migraciones SQL                                      |
-| `npm run db:check`         | Comprueba la cuenta de aplicación                               |
-| `npm run db:seed`          | Prepara el superadministrador y los cursos                      |
-| `npm run mail:inbox`       | Muestra los enlaces de los últimos correos locales              |
-| `npm test`                 | Pruebas de validación, parametrización, permisos y gateway HTTP |
-| `npm run test:integration` | Pruebas con MySQL real en una base temporal independiente       |
+| Comando                    | Función                                                                          |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `npm run dev`              | Arranca el frontend y el API                                                     |
+| `npm run build`            | Compila React para producción                                                    |
+| `npm start`                | Arranca únicamente el backend                                                    |
+| `npm run db:setup`         | Aplica las migraciones SQL                                                       |
+| `npm run db:check`         | Comprueba la cuenta de aplicación                                                |
+| `npm run db:seed`          | Prepara el superadministrador y los cursos                                       |
+| `npm run mail:inbox`       | Muestra los enlaces de los últimos correos locales                               |
+| `npm run mail:check`       | Comprueba la configuración del transporte sin mostrar la clave ni enviar correos |
+| `npm test`                 | Pruebas de validación, parametrización, permisos y gateway HTTP                  |
+| `npm run test:integration` | Pruebas con MySQL real en una base temporal independiente                        |
 
 La prueba de integración necesita las credenciales administrativas de desarrollo. Crea y elimina exclusivamente una base y una cuenta `eifm_test_<identificador aleatorio>`. No ejecuta pruebas destructivas sobre la base de la aplicación.
 
@@ -66,12 +67,13 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 - Implementado: registro de alumnos; login con bcrypt; sesiones revocables con cookies HttpOnly; recuperación con token de un solo uso; perfil; roles; gestión de usuarios; cursos en borrador, publicados e inactivos; catálogo; filtros y paginación; dashboard; bitácora; horarios, cupos y apartados de 15 minutos con cancelación e historial.
 - Implementado en sandbox: checkout React propio, Openpay.js y antifraude, 3D Secure, confirmación de inscripciones, órdenes durables, conciliación, webhook autenticado, historial del alumno, pagos administrativos y comprobantes imprimibles. Los cobros de producción permanecen deshabilitados.
 - Implementada la resolución de revisiones: reasignación con cupo, precio e historial conservados; reembolso total sandbox por superadministrador; motivo, responsable y fechas; una resolución durable por pago.
-- Verificado contra MySQL 8.0.46: 38 pruebas unitarias y HTTP, más 54 de integración. También se completaron un pago de prueba con 3D Secure y la devolución total de $1.00 MXN con el proveedor sandbox real. Consulta [los resultados](docs/VERIFICACION.md).
+- Integración de correo Resend: API HTTPS, clave privada en `.env`, plantilla de recuperación en español, reintentos acotados con idempotencia y errores sanitizados. Su activación en la instalación existente requiere completar la clave y elegir el remitente personal o de prueba.
+- Verificado contra MySQL 8.0.46: 45 pruebas unitarias y HTTP, más 55 de integración. También se completaron un pago de prueba con 3D Secure y la devolución total de $1.00 MXN con el proveedor sandbox real. Consulta [los resultados](docs/VERIFICACION.md).
 - Semillas y panel personal verificados: un superadministrador activo y tres cursos publicados. En una instalación nueva, completa `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `apps/api/.env` y ejecuta `npm run db:seed`. Las pruebas usan cuentas temporales independientes.
 
 ## Git y despliegue
 
-El repositorio local está inicializado en Git; esta etapa se desarrolla en `codex/payment-resolutions`. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
+El repositorio local está inicializado en Git; esta etapa se desarrolla en `codex/resend-email`. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
 
 Netlify alojará el frontend compilado mediante `netlify.toml`. Moleculer y MySQL necesitan alojamiento propio. Antes de publicar se debe configurar HTTPS, el origen permitido, SMTP y los secretos del servidor; también ejecutar las pruebas contra el MySQL de pruebas.
 
@@ -82,3 +84,5 @@ Para administrar clases y apartados, consulta [Horarios, cupos y reservas](docs/
 Para probar inscripciones y pagos, consulta [Openpay personalizado en sandbox](docs/OPENPAY_SANDBOX.md).
 
 Para cerrar revisiones, consulta [Resoluciones y reembolsos](docs/RESOLUCIONES_PAGOS.md).
+
+Para configurar el correo de tu proyecto personal, consulta [Resend y dominios](docs/CORREO_RESEND.md).

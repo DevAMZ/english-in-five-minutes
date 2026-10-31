@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mailSettings, assertMailReady } from './lib/mail-settings.js';
 
 export const projectRoot = fileURLToPath(new URL('../../../', import.meta.url));
 dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)), quiet: true });
@@ -41,13 +42,7 @@ export const config = Object.freeze({
   },
 });
 
-if (
-  production &&
-  (!process.env.DB_PASSWORD ||
-    process.env.MAIL_TRANSPORT !== 'smtp' ||
-    !config.appUrl.startsWith('https://'))
-) {
-  throw new Error(
-    'Configura DB_PASSWORD, MAIL_TRANSPORT=smtp y APP_URL con HTTPS para producción.',
-  );
+if (production && (!process.env.DB_PASSWORD || !config.appUrl.startsWith('https://'))) {
+  throw new Error('Configura DB_PASSWORD y APP_URL con HTTPS para producción.');
 }
+if (production) assertMailReady(mailSettings(), { production: true });
