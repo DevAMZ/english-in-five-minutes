@@ -71,6 +71,9 @@ export default {
           'GET payments/:orderId': 'payments.get',
           'POST payments/:orderId/refresh': 'payments.refresh',
           'GET admin/payments': 'payments.adminList',
+          'GET admin/payments/:orderId/schedules': 'payments.resolutionSchedules',
+          'POST admin/payments/:orderId/reassign': 'payments.reassign',
+          'POST admin/payments/:orderId/refund': 'payments.refund',
           'GET admin/payments-webhook-verification': 'payments.webhookVerification',
         },
         async onBeforeCall(ctx, route, req, res) {

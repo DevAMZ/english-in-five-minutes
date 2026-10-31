@@ -36,6 +36,12 @@ export const procedures = Object.freeze({
   sp_payments_admin: 5,
   sp_openpay_verification_save: 1,
   sp_openpay_verification_get: 1,
+  sp_payment_verify: 6,
+  sp_payment_reassign: 4,
+  sp_refund_begin: 3,
+  sp_refund_note: 2,
+  sp_refund_apply: 5,
+  sp_resolution_schedules: 4,
 });
 
 export async function executeProcedure(pool, name, params = []) {

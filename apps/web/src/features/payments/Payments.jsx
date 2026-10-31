@@ -6,6 +6,7 @@ import { useResource } from '../../hooks/useResource';
 import { api } from '../../services/api';
 import { scheduleDate } from '../booking/shared';
 import { useAuth } from '../auth/AuthContext';
+import ReviewResolution from './ReviewResolution';
 
 export const paymentLabel = (status) =>
   ({
@@ -14,6 +15,7 @@ export const paymentLabel = (status) =>
     paid: 'Pagado',
     failed: 'Rechazado',
     review: 'En revisión',
+    refunded: 'Reembolsado',
   })[status] || status;
 export function PaymentStatus({ status }) {
   return (
@@ -35,7 +37,7 @@ export function PaymentPage({ receipt = false }) {
     [error, setError] = useState(null);
   const data = result || resource.data,
     payment = data?.payment;
-  const canPrint = payment?.status === 'paid';
+  const canPrint = payment?.status === 'paid' && !payment?.provider_has_refund;
   async function refresh() {
     setBusy(true);
     setError(null);
@@ -72,7 +74,11 @@ export function PaymentPage({ receipt = false }) {
               ? 'Comprobante de pago.'
               : payment?.status === 'paid'
                 ? 'Tu inscripción está lista.'
-                : 'Tu inscripción, más cerca.'}
+                : payment?.status === 'refunded'
+                  ? 'Tu reembolso está confirmado.'
+                  : payment?.resolution_kind === 'refund'
+                    ? 'Tu devolución está en verificación.'
+                    : 'Tu inscripción, más cerca.'}
           </h1>
           <p>Sandbox · Operación de prueba.</p>
         </div>
@@ -91,7 +97,7 @@ export function PaymentPage({ receipt = false }) {
             {payment.status === 'paid' && <CheckCircle2 size={28} />}{' '}
             {payment.course_title_snapshot}
           </h2>
-          <Notice success={payment.status === 'paid'}>{data.message}</Notice>
+          <Notice success={['paid', 'refunded'].includes(payment.status)}>{data.message}</Notice>
           <dl className="payment-facts">
             <div>
               <dt>Alumno</dt>
@@ -108,7 +114,7 @@ export function PaymentPage({ receipt = false }) {
               </dd>
             </div>
             <div>
-              <dt>Reserva</dt>
+              <dt>Reserva original</dt>
               <dd>#{payment.reservation_id}</dd>
             </div>
             <div>
@@ -136,8 +142,9 @@ export function PaymentPage({ receipt = false }) {
               </div>
             )}
           </dl>
+          <ReviewResolution payment={payment} user={user} onResolved={setResult} />
           <div className="payment-actions no-print">
-            {['processing', 'pending'].includes(payment.status) && (
+            {['processing', 'pending', 'review'].includes(payment.status) && (
               <>
                 <Button loading={busy} variant="secondary" onClick={refresh}>
                   <RefreshCw size={18} /> Consultar estado
@@ -276,7 +283,7 @@ export function AdminPayments() {
           />
           <select name="status" aria-label="Estado del pago">
             <option value="">Todos los estados</option>
-            {['processing', 'pending', 'paid', 'failed', 'review'].map((value) => (
+            {['processing', 'pending', 'paid', 'failed', 'review', 'refunded'].map((value) => (
               <option key={value} value={value}>
                 {paymentLabel(value)}
               </option>

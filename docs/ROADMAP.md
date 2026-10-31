@@ -18,7 +18,7 @@ Checkout React, Openpay.js, antifraude, cargos sandbox por API, 3D Secure, consu
 
 Implementado y verificado: migraciones 006–008, checkout propio, retorno 3D Secure, confirmación transaccional de inscripciones, casos en revisión, historial paginado, panel de pagos y comprobantes imprimibles. Aprobadas 35 pruebas unitarias y HTTP y 41 de integración. Completado un pago real de prueba de $1.00 MXN en sandbox con tokenización desde el navegador, simulador bancario y verificación posterior. El webhook está probado localmente con autenticación y consulta del proveedor; su alta real requiere un dominio HTTPS público. Los cobros de producción están bloqueados.
 
-Quedan para un flujo administrativo posterior las resoluciones de revisión, los reembolsos y contracargos. Sus reglas se deben aprobar antes de implementarlas.
+Las resoluciones de revisión y reembolsos totales sandbox ya están implementados con sus reglas aprobadas. Las migraciones 009–011 incorporan historial, reasignación transaccional y devolución durable con conciliación. Suite vigente: 38 pruebas unitarias/HTTP y 54 de integración. Se verificó una devolución total de $1.00 MXN con el proveedor sandbox real. Los contracargos, reembolsos parciales y devoluciones de inscripciones ordinarias confirmadas quedan para reglas posteriores.
 
 ## Cuarta etapa: experiencia y publicación
 

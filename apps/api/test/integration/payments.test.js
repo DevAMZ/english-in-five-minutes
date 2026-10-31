@@ -87,6 +87,17 @@ async function held(scheduleId = null, user = null) {
 }
 const newSchedule = schedule;
 
+async function reviewed(changes = {}) {
+  const item = await held(),
+    id = providerId();
+  await call('sp_reservation_cancel', [item.user, item.reservation]);
+  const amount = changes.amount || '1299.99',
+    currency = changes.currency || 'MXN';
+  await apply(item.order, { id, amount, currency });
+  await call('sp_payment_verify', [item.order, id, amount, currency, 'completed', false]);
+  return { ...item, provider: id, amount, currency };
+}
+
 before(async () => {
   admin = await mysql.createConnection({
     ...config.db,
@@ -615,4 +626,493 @@ test('HTTP: webhook autenticado consulta a Openpay, ignora el estado recibido y 
     config.openpay.webhookUser = saved.user;
     config.openpay.webhookPassword = saved.password;
   }
+});
+
+test('Reasignar conserva el historial, el precio y el motivo; veinte repeticiones crean una inscripción', async () => {
+  const item = await reviewed(),
+    target = await schedule(1),
+    reason = 'Cambio acordado con María José ✨';
+  const results = await Promise.all(
+    Array.from({ length: 20 }, () =>
+      concurrent('sp_payment_reassign', [actor, item.order, target, reason]),
+    ),
+  );
+  const payments = results.map(first),
+    payment = payments[0];
+  assert.ok(
+    payments.every(
+      (row) => row.status === 'paid' && row.target_reservation_id === payment.target_reservation_id,
+    ),
+  );
+  assert.equal(payment.schedule_id, target);
+  assert.equal(payment.original_schedule_id, item.schedule);
+  assert.equal(payment.resolution_reason, reason);
+  assert.equal(payment.resolution_actor_id, actor);
+  const [[original]] = await admin.execute('SELECT * FROM reservations WHERE id = ?', [
+    item.reservation,
+  ]);
+  const [[assigned]] = await admin.execute('SELECT * FROM reservations WHERE id = ?', [
+    payment.target_reservation_id,
+  ]);
+  assert.equal(original.status, 'cancelled');
+  assert.equal(original.schedule_id, item.schedule);
+  assert.equal(assigned.status, 'confirmed');
+  assert.equal(assigned.price_snapshot, original.price_snapshot);
+  const [[audit]] = await admin.execute(
+    "SELECT COUNT(*) AS total FROM audit_logs WHERE entity_id = ? AND action = 'payment.reassigned'",
+    [item.payment.id],
+  );
+  assert.equal(audit.total, 1);
+  assert.equal(
+    first(await apply(item.order, { id: item.provider, status: 'in_progress' })).status,
+    'paid',
+  );
+  await assert.rejects(
+    () => call('sp_refund_begin', [actor, item.order, reason]),
+    (error) => error.sqlMessage === 'RESOLUTION_EXISTS',
+  );
+  await assert.rejects(
+    () => call('sp_payment_reassign', [actor, item.order, target, 'Otro motivo']),
+    (error) => error.sqlMessage === 'RESOLUTION_EXISTS',
+  );
+});
+
+test('Veinte revisiones compiten por tres lugares sin exceder el cupo', async () => {
+  const items = [];
+  for (let i = 0; i < 20; i++) items.push(await reviewed());
+  const target = await schedule(3);
+  const results = await Promise.allSettled(
+    items.map((item) =>
+      concurrent('sp_payment_reassign', [actor, item.order, target, 'Nuevo grupo acordado.']),
+    ),
+  );
+  assert.equal(results.filter((row) => row.status === 'fulfilled').length, 3);
+  assert.ok(
+    results
+      .filter((row) => row.status === 'rejected')
+      .every((row) => row.reason.sqlMessage === 'NO_SEATS'),
+  );
+  const [[count]] = await admin.execute(
+    "SELECT COUNT(*) AS total FROM reservations WHERE schedule_id = ? AND status = 'confirmed'",
+    [target],
+  );
+  assert.equal(count.total, 3);
+});
+
+test('La reasignación valida curso, fecha, disponibilidad, reserva duplicada, motivo y pago verificado', async () => {
+  const item = await reviewed(),
+    target = await schedule();
+  await assert.rejects(
+    () => call('sp_payment_reassign', [item.user, item.order, target, 'Cambio.']),
+    (error) => error.sqlMessage === 'FORBIDDEN',
+  );
+  for (const reason of ['', '   ', '\t\n'])
+    await assert.rejects(
+      () => call('sp_payment_reassign', [actor, item.order, target, reason]),
+      (error) => error.sqlMessage === 'VALIDATION',
+    );
+  await assert.rejects(
+    () => call('sp_payment_reassign', [actor, item.order, item.schedule, 'Cambio.']),
+    (error) => error.sqlMessage === 'RESOLUTION_COURSE',
+  );
+  await admin.execute("UPDATE course_schedules SET status='inactive' WHERE id=?", [target]);
+  await assert.rejects(
+    () => call('sp_payment_reassign', [actor, item.order, target, 'Cambio.']),
+    (error) => error.sqlMessage === 'SCHEDULE_INACTIVE',
+  );
+  await admin.execute(
+    "UPDATE course_schedules SET status='active', starts_at=UTC_TIMESTAMP()-INTERVAL 1 HOUR WHERE id=?",
+    [target],
+  );
+  await assert.rejects(
+    () => call('sp_payment_reassign', [actor, item.order, target, 'Cambio.']),
+    (error) => error.sqlMessage === 'SCHEDULE_PAST',
+  );
+  const otherCourse = first(
+    await call('sp_course_save', [
+      actor,
+      null,
+      `different-${++serial}`,
+      'Otro curso',
+      'Práctica.',
+      'Contenido.',
+      '10.00',
+      'beginner',
+      'published',
+    ]),
+  ).id;
+  await admin.execute('UPDATE course_schedules SET course_id=? WHERE id=?', [otherCourse, target]);
+  await assert.rejects(
+    () => call('sp_payment_reassign', [actor, item.order, target, 'Cambio.']),
+    (error) => error.sqlMessage === 'RESOLUTION_COURSE',
+  );
+  const occupied = await schedule();
+  await call('sp_reservation_hold', [item.user, occupied]);
+  await assert.rejects(
+    () => call('sp_payment_reassign', [actor, item.order, occupied, 'Cambio.']),
+    (error) => error.sqlMessage === 'TARGET_ALREADY_RESERVED',
+  );
+  const mismatch = await reviewed({ amount: '1.00' });
+  await assert.rejects(
+    async () => call('sp_payment_reassign', [actor, mismatch.order, await schedule(), 'Cambio.']),
+    (error) => error.sqlMessage === 'PAYMENT_NOT_VERIFIED',
+  );
+  await admin.execute(
+    'UPDATE payment_orders SET verified_at=UTC_TIMESTAMP()-INTERVAL 2 MINUTE WHERE order_id=?',
+    [item.order],
+  );
+  await assert.rejects(
+    async () => call('sp_payment_reassign', [actor, item.order, await schedule(), 'Cambio.']),
+    (error) => error.sqlMessage === 'PAYMENT_NOT_VERIFIED',
+  );
+});
+
+test('La selección pagina solo horarios disponibles del curso y excluye los ya reservados', async () => {
+  const item = await reviewed(),
+    target = await schedule();
+  await call('sp_reservation_hold', [item.user, target]);
+  const sets = await call('sp_resolution_schedules', [actor, item.order, 1, 2]);
+  assert.ok(sets[0].length <= 2);
+  assert.ok(
+    sets[0].every((row) => row.id !== target && row.id !== item.schedule && row.available > 0),
+  );
+  await assert.rejects(
+    () => call('sp_resolution_schedules', [actor, item.order, 1, 50000]),
+    (error) => error.sqlMessage === 'VALIDATION',
+  );
+  await assert.rejects(
+    () => call('sp_resolution_schedules', [item.user, item.order, 1, 20]),
+    (error) => error.sqlMessage === 'FORBIDDEN',
+  );
+});
+
+test('Solo un superadministrador inicia una devolución y veinte solicitudes reclaman una sola operación', async () => {
+  const item = await reviewed({ amount: '1.25', currency: 'USD' }),
+    reason = "Devolución a José ✨ '; DROP TABLE users; --";
+  const manager = await newUser('manager');
+  await admin.execute("UPDATE users SET role='admin' WHERE id=?", [manager]);
+  await assert.rejects(
+    () => call('sp_refund_begin', [manager, item.order, reason]),
+    (error) => error.sqlMessage === 'FORBIDDEN',
+  );
+  const results = await Promise.all(
+    Array.from({ length: 20 }, () => concurrent('sp_refund_begin', [actor, item.order, reason])),
+  );
+  assert.equal(results.map(first).filter((row) => row.created).length, 1);
+  const operation = first(results[0]);
+  assert.equal(operation.resolution_amount, '1.25');
+  assert.equal(operation.resolution_currency, 'USD');
+  assert.equal(operation.resolution_reason, reason);
+  assert.equal(
+    first(await call('sp_payment_get', [item.user, item.order])).resolution_reason,
+    reason,
+  );
+  await assert.rejects(
+    async () => call('sp_payment_reassign', [actor, item.order, await schedule(), reason]),
+    (error) => error.sqlMessage === 'RESOLUTION_EXISTS',
+  );
+  const [[count]] = await admin.execute('SELECT COUNT(*) AS total FROM users');
+  assert.ok(count.total > 0);
+});
+
+test('Devoluciones repetidas liberan el apartado una vez y el estado reembolsado no retrocede', async () => {
+  const item = await reviewed();
+  await call('sp_refund_begin', [actor, item.order, 'Devolución total acordada.']);
+  const id = providerId(),
+    params = [item.order, item.provider, id, item.amount, item.currency];
+  const results = await Promise.all(
+    Array.from({ length: 20 }, () => concurrent('sp_refund_apply', params)),
+  );
+  assert.ok(
+    results
+      .map(first)
+      .every((row) => row.status === 'refunded' && row.resolution_status === 'completed'),
+  );
+  const [[audit]] = await admin.execute(
+    "SELECT COUNT(*) AS total FROM audit_logs WHERE entity_id=? AND action='refund.completed'",
+    [item.payment.id],
+  );
+  assert.equal(audit.total, 1);
+  assert.equal(
+    first(await apply(item.order, { id: item.provider, status: 'completed' })).status,
+    'refunded',
+  );
+  const list = await call('sp_payments_admin', [actor, 'refunded', '', 1, 100]);
+  assert.ok(list[0].some((row) => row.order_id === item.order));
+  await assert.rejects(
+    () =>
+      call('sp_refund_apply', [
+        item.order,
+        item.provider,
+        providerId(),
+        item.amount,
+        item.currency,
+      ]),
+    (error) => error.sqlMessage === 'PAYMENT_ID_MISMATCH',
+  );
+});
+
+test('Un importe parcial, otra moneda o un cargo ajeno no completan el reembolso', async () => {
+  const item = await reviewed();
+  await call('sp_refund_begin', [actor, item.order, 'Devolución total.']);
+  for (const [id, amount, currency] of [
+    [item.provider, '1.00', 'MXN'],
+    [item.provider, item.amount, 'USD'],
+    [providerId(), item.amount, 'MXN'],
+  ]) {
+    await assert.rejects(() =>
+      call('sp_refund_apply', [item.order, id, providerId(), amount, currency]),
+    );
+  }
+  const payment = first(await call('sp_payment_get', [item.user, item.order]));
+  assert.equal(payment.status, 'review');
+  assert.equal(payment.resolution_status, 'processing');
+});
+
+test('Reasignar y devolver simultáneamente solo permite una resolución', async () => {
+  const item = await reviewed(),
+    target = await schedule();
+  const results = await Promise.allSettled([
+    concurrent('sp_payment_reassign', [actor, item.order, target, 'Cambio acordado.']),
+    concurrent('sp_refund_begin', [actor, item.order, 'Devolución acordada.']),
+  ]);
+  assert.equal(results.filter((row) => row.status === 'fulfilled').length, 1);
+  assert.equal(
+    results.find((row) => row.status === 'rejected').reason.sqlMessage,
+    'RESOLUTION_EXISTS',
+  );
+});
+
+function refundedCharge(item, refundId = providerId()) {
+  return {
+    ...chargeData(item.order, item.provider),
+    amount: Number(item.amount),
+    currency: item.currency,
+    refund: {
+      id: refundId,
+      amount: Number(item.amount),
+      currency: item.currency,
+      status: 'completed',
+      method: 'card',
+      operation_type: 'out',
+      transaction_type: 'refund',
+    },
+  };
+}
+
+test('HTTP: un único reembolso total, permisos, motivo, confirmación y protección contra manipulación', async () => {
+  const item = await reviewed();
+  let posts = 0;
+  const refund = refundedCharge(item);
+  await httpFixture(async ({ request, login, service }) => {
+    const cookie = await login(actor),
+      studentCookie = await login(item.user),
+      path = `/admin/payments/${item.order}/refund`,
+      body = { reason: 'Solicitud de María José ✨', confirm: true };
+    service.provider = {
+      ready() {},
+      async getCharge() {
+        return chargeData(item.order, item.provider);
+      },
+      async refundCharge(id, amount, reason) {
+        posts++;
+        assert.equal(id, item.provider);
+        assert.equal(amount, item.amount);
+        assert.equal(reason, body.reason);
+        return refund;
+      },
+    };
+    assert.equal(
+      (await request(path, { method: 'POST', cookie: studentCookie, body })).status,
+      403,
+    );
+    assert.equal(
+      (await request(path, { method: 'POST', cookie, body: { ...body, amount: 1 } })).status,
+      422,
+    );
+    assert.equal(
+      (await request(path, { method: 'POST', cookie, body: { ...body, confirm: false } })).status,
+      422,
+    );
+    assert.equal(
+      (await request(path, { method: 'POST', cookie, body: { ...body, reason: '  ' } })).status,
+      422,
+    );
+    assert.equal(
+      (await request(path, { method: 'POST', cookie, body, origin: 'https://evil.example' }))
+        .status,
+      403,
+    );
+    const results = await Promise.all(
+      Array.from({ length: 8 }, () => request(path, { method: 'POST', cookie, body })),
+    );
+    assert.equal(posts, 1);
+    assert.ok(results.every((row) => row.status === 200));
+    const result = await request(`/payments/${item.order}`, { cookie: studentCookie });
+    assert.equal(result.data.payment.status, 'refunded');
+    assert.equal(result.data.payment.resolution_reason, body.reason);
+  });
+});
+
+test('HTTP: el reembolso incierto sobrevive al reinicio y se concilia sin un segundo POST', async () => {
+  const item = await reviewed(),
+    body = { reason: 'Devolución total de prueba.', confirm: true };
+  let posts = 0;
+  await httpFixture(async ({ request, login, service }) => {
+    const cookie = await login(actor);
+    service.provider = {
+      ready() {},
+      async getCharge() {
+        return chargeData(item.order, item.provider);
+      },
+      async refundCharge() {
+        posts++;
+        throw new OpenpayError('connection_uncertain');
+      },
+    };
+    const result = await request(`/admin/payments/${item.order}/refund`, {
+      method: 'POST',
+      cookie,
+      body,
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.data.payment.resolution_status, 'processing');
+    assert.equal(posts, 1);
+  });
+  await httpFixture(async ({ request, login, service }) => {
+    const cookie = await login(actor),
+      refund = refundedCharge(item);
+    service.provider = {
+      ready() {},
+      async getCharge() {
+        return refund;
+      },
+      async refundCharge() {
+        posts++;
+        return refund;
+      },
+    };
+    await request(`/admin/payments/${item.order}/refund`, { method: 'POST', cookie, body });
+    assert.equal(posts, 1);
+    const result = await request(`/payments/${item.order}/refresh`, {
+      method: 'POST',
+      cookie,
+      body: {},
+    });
+    assert.equal(result.data.payment.status, 'refunded');
+    assert.equal(posts, 1);
+  });
+});
+
+test('HTTP: un administrador reasigna con verificación del proveedor y recibe la misma resolución al repetir', async () => {
+  const item = await reviewed(),
+    target = await schedule(),
+    manager = await newUser('manager');
+  await admin.execute("UPDATE users SET role='admin' WHERE id=?", [manager]);
+  await httpFixture(async ({ request, login, service }) => {
+    service.provider = {
+      ready() {},
+      async getCharge() {
+        return chargeData(item.order, item.provider);
+      },
+    };
+    const cookie = await login(manager),
+      body = { scheduleId: target, reason: 'Horario acordado con el alumno.' },
+      url = `/admin/payments/${item.order}/reassign`;
+    assert.equal(
+      (await request(url, { method: 'POST', cookie, body: { ...body, actorId: actor } })).status,
+      422,
+    );
+    await admin.execute('UPDATE users SET active=FALSE WHERE id=?', [item.user]);
+    const inactive = await request(url, { method: 'POST', cookie, body });
+    assert.equal(inactive.status, 409);
+    assert.equal(inactive.data.type, 'STUDENT_INACTIVE');
+    assert.equal((await request('/auth/me', { cookie })).data.user.id, manager);
+    await admin.execute('UPDATE users SET active=TRUE WHERE id=?', [item.user]);
+    const firstTry = await request(url, { method: 'POST', cookie, body });
+    assert.equal(firstTry.status, 200);
+    assert.equal(firstTry.data.payment.status, 'paid');
+    const replay = await request(url, { method: 'POST', cookie, body });
+    assert.equal(
+      replay.data.payment.target_reservation_id,
+      firstTry.data.payment.target_reservation_id,
+    );
+    const own = await request(`/payments/${item.order}`, { cookie: await login(item.user) });
+    assert.equal(own.data.payment.schedule_id, target);
+    assert.equal(
+      (
+        await request(`/admin/payments/${item.order}/refund`, {
+          method: 'POST',
+          cookie,
+          body: { reason: 'Cambio.', confirm: true },
+        })
+      ).status,
+      403,
+    );
+  });
+});
+
+test('HTTP: un webhook no puede inventar la devolución; solo la evidencia de Openpay cierra el intento', async () => {
+  const saved = { user: config.openpay.webhookUser, password: config.openpay.webhookPassword };
+  config.openpay.webhookUser = 'refund-tests';
+  config.openpay.webhookPassword = randomBytes(24).toString('hex');
+  const authorization = `Basic ${Buffer.from(`${config.openpay.webhookUser}:${config.openpay.webhookPassword}`).toString('base64')}`;
+  try {
+    await httpFixture(async ({ request, service }) => {
+      const item = await reviewed();
+      await call('sp_refund_begin', [actor, item.order, 'Devolución acordada.']);
+      let evidence = chargeData(item.order, item.provider);
+      service.provider = {
+        async getCharge() {
+          return evidence;
+        },
+      };
+      const event = {
+        type: 'charge.refunded',
+        transaction: {
+          id: item.provider,
+          status: 'refunded',
+          refund: { amount: 1299.99, status: 'completed' },
+        },
+      };
+      const send = () =>
+        request('/webhooks/openpay', { method: 'POST', origin: null, authorization, body: event });
+      assert.equal((await send()).status, 200);
+      assert.equal(first(await call('sp_payment_get', [item.user, item.order])).status, 'review');
+      evidence = refundedCharge(item);
+      assert.equal((await send()).status, 200);
+      assert.equal((await send()).status, 200);
+      assert.equal(first(await call('sp_payment_get', [item.user, item.order])).status, 'refunded');
+    });
+  } finally {
+    config.openpay.webhookUser = saved.user;
+    config.openpay.webhookPassword = saved.password;
+  }
+});
+
+test('HTTP: una devolución ya realizada se concilia sin enviar otro POST a Openpay', async () => {
+  const item = await reviewed();
+  let posts = 0;
+  await httpFixture(async ({ request, login, service }) => {
+    const evidence = refundedCharge(item);
+    service.provider = {
+      ready() {},
+      async getCharge() {
+        return evidence;
+      },
+      async refundCharge() {
+        posts++;
+        return evidence;
+      },
+    };
+    const result = await request(`/admin/payments/${item.order}/refund`, {
+      method: 'POST',
+      cookie: await login(actor),
+      body: { reason: 'Conciliación de devolución ya aplicada.', confirm: true },
+    });
+    assert.equal(result.status, 200);
+    assert.equal(result.data.payment.status, 'refunded');
+    assert.equal(result.data.payment.provider_refund_id, evidence.refund.id);
+    assert.equal(posts, 0);
+  });
 });

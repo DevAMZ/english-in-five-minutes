@@ -92,3 +92,28 @@ Prueba adicional con el **proveedor sandbox real**: sus credenciales respondiero
 La revisión visual comprobó el checkout de escritorio y móvil sin desbordamiento horizontal, el pago confirmado, su comprobante, el historial del alumno y los filtros del panel administrativo. Las capturas se conservan en `.local/previews/checkout-openpay.png`, `.local/previews/checkout-openpay-mobile.png`, `.local/previews/pago-confirmado-sandbox.png` y `.local/previews/panel-pagos-sandbox.png`, excluidas de Git. El comprobante permite abrir el diálogo de impresión del navegador; no se generó una factura fiscal.
 
 El receptor de webhook está implementado y probado localmente. No se registró un webhook real ni se abrió un túnel: Openpay requiere un dominio HTTPS accesible públicamente. En local se utiliza «Consultar estado». Los pagos en revisión conservan su motivo para seguimiento; las devoluciones y resoluciones manuales quedan pendientes de reglas aprobadas.
+
+## Resoluciones de revisiones y devoluciones totales sandbox
+
+Implementadas las reglas aprobadas: reasignar a otro horario futuro del mismo curso con cupo, devolver el total únicamente por un superadministrador, exigir motivo y guardar actor/fechas con una resolución única por pago. Migraciones 009–011 aplicadas en la base personal; `db:check` confirmó el acceso mediante EXECUTE. Los servicios mantienen exclusivamente CALL preparados.
+
+Verificación automatizada vigente: **38 pruebas unitarias y HTTP + 54 de integración = 92**. La suite completa pasó con 53 casos de integración; se añadió y ejecutó además el caso específico de conciliación de una devolución ya realizada, que pasó sin enviar ningún POST adicional. Compilación React y comprobación de formato correctas.
+
+Casos de esta etapa:
+
+- Veinte repeticiones de una reasignación: una inscripción, un evento de auditoría y el mismo identificador de resolución.
+- Veinte revisiones para tres lugares: tres inscripciones y diecisiete rechazos por falta de cupo.
+- Protección de curso original, horario futuro/activo, reserva duplicada, pago verificado, importe/moneda y motivo obligatorio, incluidos espacios, saltos de línea y tabulaciones.
+- Reasignación y devolución concurrentes: una sola resolución gana.
+- Veinte solicitudes de devolución: una operación durable; ocho solicitudes HTTP envían un único POST al proveedor.
+- Devolución parcial, moneda distinta o identificador ajeno: la operación no se completa.
+- Timeout y reinicio de Moleculer: consulta del proveedor y finalización sin repetir el POST.
+- Webhook que inventa un reembolso: no modifica el resultado hasta que la consulta autenticada obtiene evidencia de devolución completa.
+- Una devolución ya aplicada por Openpay se concilia con cero solicitudes nuevas de devolución.
+- Permisos de administrador/superadministrador, origen, confirmación explícita, campos manipulados, UTF-8/emojis e inyección SQL en motivos conservados como valores.
+
+La revisión visual utilizó una cuenta ficticia y una base temporal. Se comprobó el selector de horarios y su motivo, el diálogo de devolución y el filtro «Reembolsado». Se devolvió el **cargo sandbox real de $1.00 MXN** creado en la etapa anterior. Openpay respondió con `refund.status=completed`, importe 1 y moneda MXN; la base temporal quedó con pago `refunded` y resolución `completed`, incluyendo responsable, motivo y referencia del proveedor. El resultado persistió al recargar. No se utilizaron la cuenta personal ni fondos reales para la prueba.
+
+Las evidencias se conservan fuera de Git en `.local/previews/reasignacion-horario.png`, `.local/previews/reembolso-confirmado-sandbox.png` y `.local/previews/panel-reembolsos-sandbox.png`. La reasignación completa está verificada por HTTP con proveedor simulado y MySQL real; su selector también fue comprobado visualmente. El reembolso completo se verificó además con el proveedor sandbox real. Los recursos temporales se eliminan al cerrar la revisión; el cargo y su devolución permanecen en el historial sandbox de Openpay.
+
+Los resultados inciertos quedan en verificación y requieren conciliación o seguimiento con Openpay. No se ofrecen reenvíos automáticos ni confirmaciones manuales sin evidencia. Esta etapa resuelve revisiones; devoluciones de inscripciones ordinarias ya confirmadas, contracargos y reembolsos parciales siguen fuera de alcance.

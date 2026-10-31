@@ -7,6 +7,7 @@ import {
   createOpenpayClient,
   sandboxReady,
   verifiedCharge,
+  verifiedRefund,
   OpenpayError,
   declineMessage,
 } from '../lib/openpay.js';
@@ -18,6 +19,9 @@ import {
   myPaymentsSchema,
   adminPaymentsSchema,
   webhookSchema,
+  reassignSchema,
+  refundSchema,
+  resolutionSchedulesSchema,
 } from '../validators/payments.js';
 
 const reviewMessages = {
@@ -39,11 +43,21 @@ function paymentResult(payment) {
     pending: payment.action_url
       ? 'Continúa con la verificación de tu banco para terminar el pago.'
       : 'Openpay está procesando el pago. Actualiza el estado en unos momentos.',
-    paid: 'Pago confirmado. Tu inscripción está lista.',
+    paid:
+      payment.resolution_kind === 'reassign'
+        ? 'La revisión quedó resuelta. Tu inscripción está confirmada en el nuevo horario.'
+        : 'Pago confirmado. Tu inscripción está lista.',
     failed: declineMessage(payment.reason),
     review: reviewMessages[payment.reason] || 'Este pago necesita una revisión administrativa.',
+    refunded: 'Openpay confirmó la devolución total en sandbox. Esta revisión quedó resuelta.',
   };
-  return { payment, message: messages[payment.status] };
+  return {
+    payment,
+    message:
+      payment.resolution_kind === 'refund' && payment.resolution_status === 'processing'
+        ? 'La devolución está registrada y pendiente de confirmación. Consulta su estado; no vuelvas a enviar otro reembolso.'
+        : messages[payment.status],
+  };
 }
 
 export default {
@@ -105,7 +119,7 @@ export default {
               },
               ctx.meta.ip,
             );
-            await call(ctx, 'sp_payment_apply', verifiedCharge(charge, order.order_id));
+            await this.observe(ctx, charge, order.order_id);
           } catch (error) {
             if (!(error instanceof OpenpayError)) throw error;
             await call(ctx, 'sp_payment_note', [
@@ -173,6 +187,76 @@ export default {
         );
       },
     },
+    resolutionSchedules: {
+      async handler(ctx) {
+        const actor = requireRole(ctx, ['admin', 'superadmin']);
+        const { orderId, page, limit } = validate(resolutionSchedulesSchema, ctx.params);
+        return paginated(
+          await call(ctx, 'sp_resolution_schedules', [actor.id, orderId, page, limit]),
+          page,
+          limit,
+        );
+      },
+    },
+    reassign: {
+      timeout: 30000,
+      async handler(ctx) {
+        const actor = requireRole(ctx, ['admin', 'superadmin']);
+        const { orderId, scheduleId, reason } = validate(reassignSchema, ctx.params);
+        const payment = first(await call(ctx, 'sp_payment_get', [actor.id, orderId]));
+        if (!payment.resolution_id) await this.verifyForResolution(ctx, payment);
+        try {
+          return paymentResult(
+            first(await call(ctx, 'sp_payment_reassign', [actor.id, orderId, scheduleId, reason])),
+          );
+        } catch (error) {
+          // Aquí UNAUTHORIZED corresponde al alumno de destino; la sesión del administrador sigue vigente.
+          if (error.type === 'UNAUTHORIZED')
+            throw fail(
+              'La cuenta del alumno está inactiva. Revisa su acceso antes de reasignar.',
+              409,
+              'STUDENT_INACTIVE',
+            );
+          throw error;
+        }
+      },
+    },
+    refund: {
+      timeout: 30000,
+      async handler(ctx) {
+        const actor = requireRole(ctx, ['superadmin']);
+        const { orderId, reason } = validate(refundSchema, ctx.params);
+        this.provider.ready();
+        const payment = first(await call(ctx, 'sp_payment_get', [actor.id, orderId]));
+        let verified;
+        if (!payment.resolution_id) verified = await this.verifyForResolution(ctx, payment);
+        const operation = first(await call(ctx, 'sp_refund_begin', [actor.id, orderId, reason]));
+        if (operation.created) {
+          try {
+            // Se confirma el intento en MySQL antes del único POST al proveedor.
+            const charge = operation.provider_has_refund
+              ? verified
+              : await this.provider.refundCharge(
+                  operation.provider_id,
+                  operation.resolution_amount,
+                  reason,
+                );
+            await this.observe(ctx, charge, orderId);
+            if (operation.provider_has_refund && !verified?.refund)
+              await call(ctx, 'sp_refund_note', [orderId, 'refund_evidence_missing']);
+          } catch (error) {
+            if (!(error instanceof OpenpayError)) throw error;
+            await call(ctx, 'sp_refund_note', [orderId, error.providerCode]);
+            try {
+              await this.reconcile(ctx, orderId);
+            } catch {
+              /* Nunca repetir el POST incierto. */
+            }
+          }
+        }
+        return paymentResult(first(await call(ctx, 'sp_payment_get', [actor.id, orderId])));
+      },
+    },
     webhook: {
       timeout: 30000,
       async handler(ctx) {
@@ -185,7 +269,7 @@ export default {
           // No se confía en el estado, importe ni orden del cuerpo del webhook.
           const charge = await this.provider.getCharge(event.transaction.id);
           const order = first(await call(ctx, 'sp_payment_lookup', [charge.order_id || '']));
-          if (order) await call(ctx, 'sp_payment_apply', verifiedCharge(charge, order.order_id));
+          if (order) await this.observe(ctx, charge, order.order_id);
         }
         return { received: true };
       },
@@ -198,6 +282,52 @@ export default {
     },
   },
   methods: {
+    async observe(ctx, charge, orderId) {
+      const values = verifiedCharge(charge, orderId);
+      // Una devolución adjunta nunca puede confirmar una inscripción nueva.
+      if (charge.refund || charge.status === 'refunded') values[4] = 'refunded';
+      await call(ctx, 'sp_payment_apply', values);
+      const refund = verifiedRefund(charge, orderId);
+      await call(ctx, 'sp_payment_verify', [
+        orderId,
+        charge.id,
+        String(charge.amount),
+        charge.currency,
+        charge.status,
+        Boolean(charge.refund || charge.status === 'refunded'),
+      ]);
+      if (refund?.status === 'completed')
+        await call(ctx, 'sp_refund_apply', [
+          orderId,
+          charge.id,
+          refund.id,
+          refund.amount,
+          refund.currency,
+        ]);
+      else if (refund)
+        await call(ctx, 'sp_refund_note', [orderId, `provider_refund_${refund.status}`]);
+    },
+    async verifyForResolution(ctx, payment) {
+      this.provider.ready();
+      if (payment.status !== 'review' || !payment.provider_id)
+        throw fail(
+          'Solo se pueden resolver cargos identificados que estén en revisión.',
+          409,
+          'PAYMENT_NOT_REVIEW',
+        );
+      try {
+        const charge = await this.provider.getCharge(payment.provider_id);
+        await this.observe(ctx, charge, payment.order_id);
+        return charge;
+      } catch (error) {
+        if (!(error instanceof OpenpayError)) throw error;
+        throw fail(
+          'No se pudo verificar el cargo con Openpay. La resolución no se inició; puedes volver a consultar.',
+          503,
+          'OPENPAY_UNAVAILABLE',
+        );
+      }
+    },
     async limit(ctx, userId) {
       const result = first(
         await call(ctx, 'sp_request_limit', [hash(`payments:${userId}`), 30, 60]),
@@ -207,11 +337,11 @@ export default {
     },
     async reconcile(ctx, orderId) {
       const order = first(await call(ctx, 'sp_payment_lookup', [orderId]));
-      if (!order || ['paid', 'review'].includes(order.status)) return;
+      if (!order || ['paid', 'refunded'].includes(order.status)) return;
       const charge = order.provider_id
         ? await this.provider.getCharge(order.provider_id)
         : await this.provider.findCharge(orderId);
-      if (charge) await call(ctx, 'sp_payment_apply', verifiedCharge(charge, orderId));
+      if (charge) await this.observe(ctx, charge, orderId);
     },
     authorizeWebhook(authorization) {
       const { webhookUser, webhookPassword } = config.openpay;

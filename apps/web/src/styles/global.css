@@ -2327,3 +2327,55 @@ td small {
     break-inside: avoid;
   }
 }
+.resolution-history {
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+  margin: 24px 0;
+}
+.resolution-history > p {
+  margin: 14px 0;
+}
+.resolution-reason {
+  white-space: pre-wrap;
+}
+.resolution-form > p,
+.resolution-form > .notice,
+.resolution-form > .field {
+  margin: 18px 0;
+}
+.resolution-form textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+}
+.resolution-options {
+  border: 0;
+  padding: 0;
+  margin: 20px 0;
+  min-width: 0;
+}
+.resolution-options legend {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.resolution-option {
+  display: flex;
+  gap: 12px;
+  padding: 14px 0;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.resolution-option input {
+  margin-top: 4px;
+  accent-color: var(--green);
+}
+.resolution-option small {
+  display: block;
+  color: var(--muted);
+  margin-top: 5px;
+}

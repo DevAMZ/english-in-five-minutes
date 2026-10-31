@@ -95,6 +95,17 @@ export function createOpenpayClient(settings, fetcher = fetch) {
   return {
     ready,
     createCharge: (body, ip) => request('/charges', { body, ip }),
+    refundCharge: (id, amount, reason) => {
+      if (
+        !/^[a-zA-Z0-9]{1,45}$/.test(id) ||
+        !/^\d{1,8}(\.\d{1,2})?$/.test(String(amount)) ||
+        Number(amount) <= 0
+      )
+        throw new OpenpayError('invalid_refund_request');
+      return request(`/charges/${id}/refund`, {
+        body: { amount: Number(amount), description: reason },
+      });
+    },
     getCharge: (id) => {
       if (!/^[a-zA-Z0-9]{1,45}$/.test(id)) throw new OpenpayError('invalid_provider_id');
       return request(`/charges/${id}`);
@@ -137,4 +148,29 @@ export function verifiedCharge(charge, expectedOrder) {
     last4,
     brand,
   ];
+}
+
+export function verifiedRefund(charge, expectedOrder) {
+  verifiedCharge(charge, expectedOrder);
+  if (!charge.refund) return null;
+  const refund = charge.refund;
+  const cents = (value) => Math.round(Number(value) * 100);
+  if (
+    !/^[a-zA-Z0-9]{1,45}$/.test(refund.id || '') ||
+    refund.method !== 'card' ||
+    refund.operation_type !== 'out' ||
+    refund.transaction_type !== 'refund' ||
+    !['completed', 'in_progress', 'failed', 'cancelled'].includes(refund.status) ||
+    !/^\d{1,8}(\.\d{1,2})?$/.test(String(refund.amount)) ||
+    Number(refund.amount) <= 0 ||
+    refund.currency !== charge.currency ||
+    cents(refund.amount) !== cents(charge.amount)
+  )
+    throw new OpenpayError('refund_not_total_or_invalid');
+  return {
+    id: refund.id,
+    amount: String(refund.amount),
+    currency: refund.currency,
+    status: refund.status,
+  };
 }

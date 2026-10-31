@@ -32,6 +32,24 @@ export function databaseError(error) {
       409,
       'El identificador del cargo no coincide. Solicita una revisión administrativa.',
     ],
+    PAYMENT_NOT_REVIEW: [409, 'Solo se pueden resolver pagos que estén en revisión.'],
+    PAYMENT_NOT_VERIFIED: [
+      409,
+      'Verifica el cargo con Openpay antes de resolverlo. La reasignación exige que el importe y la moneda coincidan y que no haya devoluciones.',
+    ],
+    RESOLUTION_EXISTS: [
+      409,
+      'Este pago ya tiene una resolución registrada. Consulta su historial.',
+    ],
+    RESOLUTION_COURSE: [409, 'Elige otro horario del mismo curso que se reservó originalmente.'],
+    TARGET_ALREADY_RESERVED: [
+      409,
+      'El alumno ya tiene una reserva vigente o inscripción en ese horario.',
+    ],
+    REFUND_MISMATCH: [
+      409,
+      'La devolución de Openpay no coincide con el importe total solicitado. Requiere seguimiento.',
+    ],
   };
   const known = messages[error.sqlMessage];
   if (known) return fail(known[1], known[0], error.sqlMessage);

@@ -6,8 +6,15 @@ import {
   verifiedCharge,
   actionUrl,
   sandboxReady,
+  verifiedRefund,
 } from '../../src/lib/openpay.js';
-import { paymentSchema, orderSchema, adminPaymentsSchema } from '../../src/validators/payments.js';
+import {
+  paymentSchema,
+  orderSchema,
+  adminPaymentsSchema,
+  reassignSchema,
+  refundSchema,
+} from '../../src/validators/payments.js';
 import { validate } from '../../src/validators/index.js';
 
 const settings = {
@@ -152,4 +159,68 @@ test('El enlace de 3D Secure solo permite HTTPS de Openpay sandbox, sin credenci
     'https://sandbox-api.openpay.mx:8443/',
   ])
     assert.equal(actionUrl(value), null);
+});
+
+test('Resolver exige motivo, destino válido y confirmación de devolución, sin permitir importe ni actor del cliente', () => {
+  const reassign = { orderId: order, scheduleId: 2, reason: 'Cambio acordado con José ✨' };
+  assert.deepEqual(validate(reassignSchema, reassign), reassign);
+  const refund = { orderId: order, reason: 'Devolución total.', confirm: true };
+  assert.deepEqual(validate(refundSchema, refund), refund);
+  for (const reason of ['', '   ', '\n\t', 'x'.repeat(251)]) {
+    assert.throws(() => validate(reassignSchema, { ...reassign, reason }));
+    assert.throws(() => validate(refundSchema, { ...refund, reason }));
+  }
+  for (const scheduleId of [0, true, '1 OR 1=1'])
+    assert.throws(() => validate(reassignSchema, { ...reassign, scheduleId }));
+  assert.throws(() => validate(refundSchema, { ...refund, confirm: false }));
+  assert.throws(() => validate(refundSchema, { ...refund, amount: 1 }));
+  assert.throws(() => validate(reassignSchema, { ...reassign, actorId: 1 }));
+});
+
+test('La devolución exige evidencia de salida por el total y moneda del cargo correcto', () => {
+  const refund = {
+    id: 'refund1234567890',
+    amount: 1299.99,
+    currency: 'MXN',
+    method: 'card',
+    operation_type: 'out',
+    transaction_type: 'refund',
+    status: 'completed',
+  };
+  assert.equal(verifiedRefund({ ...charge, refund }, order).id, refund.id);
+  for (const changes of [
+    { amount: 1 },
+    { currency: 'USD' },
+    { operation_type: 'in' },
+    { transaction_type: 'charge' },
+    { id: '../foreign' },
+    { amount: 0 },
+  ]) {
+    assert.throws(() => verifiedRefund({ ...charge, refund: { ...refund, ...changes } }, order));
+  }
+  assert.throws(() => verifiedRefund({ ...charge, refund, order_id: 'foreign' }, order));
+  assert.equal(verifiedRefund(charge, order), null);
+});
+
+test('El adaptador solo devuelve mediante el endpoint sandbox y bloquea identificadores manipulados y producción', async () => {
+  let invocation;
+  const client = createOpenpayClient(settings, async (url, options) => {
+    invocation = { url, options };
+    return { ok: true, json: async () => charge };
+  });
+  await client.refundCharge(charge.id, '1299.99', 'Devolución a María ✨');
+  assert.equal(
+    invocation.url,
+    `https://sandbox-api.openpay.mx/v1/${settings.merchantId}/charges/${charge.id}/refund`,
+  );
+  assert.deepEqual(JSON.parse(invocation.options.body), {
+    amount: 1299.99,
+    description: 'Devolución a María ✨',
+  });
+  assert.throws(() => client.refundCharge('../foreign', '1.00', 'Cambio.'));
+  const blocked = createOpenpayClient({ ...settings, sandbox: false });
+  await assert.rejects(
+    () => blocked.refundCharge(charge.id, '1.00', 'Cambio.'),
+    (error) => error.type === 'OPENPAY_NOT_CONFIGURED',
+  );
 });

@@ -30,7 +30,7 @@ Un pago tardío confirma la inscripción si todavía hay cupo. Si el cupo se ago
 
 El importe, la moneda, la orden, el tipo de transacción y el identificador del cargo se verifican con la API autenticada de Openpay. Una diferencia de importe o moneda no confirma una inscripción. Una respuesta de otra orden no se aplica. Si el alumno tiene otra reserva activa o existe otro intento que necesita seguimiento, el pago queda en revisión para evitar inscripciones o cobros duplicados.
 
-El panel permite consultar y conciliar los pagos pendientes. La resolución de casos en revisión, los reembolsos, contracargos y facturas fiscales requieren un flujo administrativo posterior con sus reglas aprobadas. Los comprobantes de esta etapa identifican claramente la operación como prueba sandbox.
+El panel permite consultar y conciliar los pagos pendientes, reasignar revisiones a otros horarios del mismo curso y solicitar devoluciones totales por un superadministrador. Consulta [las resoluciones y reembolsos](RESOLUCIONES_PAGOS.md). Los contracargos, reembolsos parciales y facturas fiscales requieren sus reglas propias. Los comprobantes identifican claramente la operación como prueba sandbox.
 
 ## Idempotencia y concurrencia
 
@@ -48,7 +48,7 @@ Endpoint: `POST /api/webhooks/openpay`.
 
 Para registrarlo en Openpay se necesita un **dominio público con HTTPS y certificado válido**; `127.0.0.1` no es accesible desde sus servidores. No se publica un túnel ni se expone el equipo automáticamente. Mientras trabajas en local, «Consultar estado» concilia directamente con la API sandbox.
 
-Configura `OPENPAY_WEBHOOK_USER` y `OPENPAY_WEBHOOK_PASSWORD` con valores exclusivos para esta integración. Registra ese mismo usuario y contraseña en la autenticación Basic del webhook de Openpay. Los eventos utilizados son `charge.created`, `charge.succeeded`, `charge.failed` y `charge.cancelled`.
+Configura `OPENPAY_WEBHOOK_USER` y `OPENPAY_WEBHOOK_PASSWORD` con valores exclusivos para esta integración. Registra ese mismo usuario y contraseña en la autenticación Basic del webhook de Openpay. Los eventos utilizados son `charge.created`, `charge.succeeded`, `charge.failed`, `charge.cancelled` y `charge.refunded`.
 
 La ruta del webhook es independiente de las rutas del navegador: exige Basic y no usa una sesión ni depende del encabezado Origin. Esta excepción no elimina la protección de origen del resto del API. Cada notificación de cargo provoca una consulta autenticada a Openpay; no se confía en el importe, la orden ni el estado recibido en el cuerpo. Las notificaciones de órdenes desconocidas no modifican reservas.
 

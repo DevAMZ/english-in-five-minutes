@@ -14,8 +14,27 @@ export const paymentSchema = z
 export const orderSchema = z.object({ orderId }).strict();
 export const myPaymentsSchema = pageSchema.omit({ search: true });
 export const adminPaymentsSchema = pageSchema.extend({
-  status: z.enum(['', 'processing', 'pending', 'paid', 'failed', 'review']).optional().default(''),
+  status: z
+    .enum(['', 'processing', 'pending', 'paid', 'failed', 'review', 'refunded'])
+    .optional()
+    .default(''),
 });
+const resolutionReason = z
+  .string()
+  .trim()
+  .min(1, 'Escribe el motivo de la resolución.')
+  .max(250, 'El motivo admite un máximo de 250 caracteres.');
+export const reassignSchema = z
+  .object({ orderId, scheduleId: positiveId, reason: resolutionReason })
+  .strict();
+export const refundSchema = z
+  .object({
+    orderId,
+    reason: resolutionReason,
+    confirm: z.literal(true, { error: 'Confirma la devolución total en sandbox.' }),
+  })
+  .strict();
+export const resolutionSchedulesSchema = pageSchema.omit({ search: true }).extend({ orderId });
 export const webhookSchema = z
   .object({
     type: z.string().max(80),
