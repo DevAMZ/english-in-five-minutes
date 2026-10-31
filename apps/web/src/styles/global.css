@@ -2379,3 +2379,48 @@ td small {
   color: var(--muted);
   margin-top: 5px;
 }
+.google-access {
+  margin: 24px 0;
+}
+.google-button {
+  min-height: 44px;
+  max-width: 400px;
+}
+.google-button-disabled {
+  pointer-events: none;
+  opacity: 0.6;
+}
+.google-access .notice,
+.google-account .notice {
+  margin-bottom: 18px;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 24px 0;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.google-profile {
+  margin: 20px 0;
+}
+.google-account {
+  margin-top: 28px;
+}
+.google-account p {
+  margin: 18px 0;
+}
+.google-account .stack-form {
+  max-width: 440px;
+}
+.google-account .google-button {
+  margin: 18px 0;
+}

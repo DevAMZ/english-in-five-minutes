@@ -5,6 +5,33 @@ import { fail } from './errors.js';
 
 export const hash = (value) => createHash('sha256').update(value).digest('hex');
 export const newToken = () => randomBytes(32).toString('hex');
+const googleCookieName = () => (config.production ? '__Host-eifm_google' : 'eifm_google');
+export function googleBrowserToken(ctx) {
+  const token = parse(ctx.meta.cookie || '')[googleCookieName()] || '';
+  if (!/^[a-f0-9]{64}$/.test(token))
+    throw fail(
+      'Inicia nuevamente el acceso con Google desde este navegador.',
+      400,
+      'GOOGLE_CHALLENGE_INVALID',
+    );
+  return token;
+}
+export function setGoogleBrowserCookie(ctx, token = '', clear = false) {
+  const previous = ctx.meta.$responseHeaders?.['Set-Cookie'];
+  const cookie = serialize(googleCookieName(), token, {
+    httpOnly: true,
+    secure: config.production,
+    sameSite: config.production ? 'none' : 'lax',
+    path: '/',
+    maxAge: clear ? 0 : 300,
+  });
+  ctx.meta.$responseHeaders = {
+    ...ctx.meta.$responseHeaders,
+    'Set-Cookie': previous
+      ? [...(Array.isArray(previous) ? previous : [previous]), cookie]
+      : cookie,
+  };
+}
 export function sessionToken(ctx) {
   return parse(ctx.meta.cookie || '')[config.cookieName] || '';
 }

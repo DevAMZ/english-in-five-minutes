@@ -11,6 +11,19 @@ export function databaseError(error) {
     NOT_FOUND: [404, 'No se encontró el registro solicitado.'],
     VALIDATION: [422, 'Revisa los datos del formulario.'],
     RESET_INVALID: [400, 'El enlace venció o ya fue utilizado. Solicita uno nuevo.'],
+    GOOGLE_CHALLENGE_INVALID: [
+      400,
+      'El intento de acceso con Google venció o ya fue utilizado. Inicia otro.',
+    ],
+    GOOGLE_LINK_REQUIRED: [
+      409,
+      'Inicia sesión con tu contraseña y vincula Google desde Mi cuenta.',
+    ],
+    GOOGLE_EMAIL_MISMATCH: [
+      409,
+      'Selecciona la cuenta de Google con el mismo correo de tu perfil.',
+    ],
+    GOOGLE_ALREADY_LINKED: [409, 'La cuenta de Google o tu perfil ya tienen una vinculación.'],
     LAST_SUPERADMIN: [409, 'Debe existir al menos un superadministrador activo.'],
     SCHEDULE_DUPLICATE: [409, 'Ya existe ese horario para el curso. Edita el horario existente.'],
     SCHEDULE_PAST: [409, 'El horario debe comenzar en una fecha futura.'],

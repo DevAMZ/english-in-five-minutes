@@ -12,6 +12,7 @@
     "mail:inbox": "node scripts/mail-inbox.mjs",
     "mail:check": "node scripts/mail-check.mjs",
     "mail:verify": "node scripts/mail-check.mjs --verify",
+    "google:check": "node scripts/google-check.mjs",
     "test": "node --test test/unit/*.test.js",
     "test:integration": "node --test --test-concurrency=1 test/integration/*.test.js"
   },
@@ -19,6 +20,7 @@
     "bcrypt": "^6.0.0",
     "cookie": "^1.0.2",
     "dotenv": "^16.6.1",
+    "google-auth-library": "^11.3.2",
     "luxon": "^3.7.2",
     "moleculer": "^0.15.2",
     "moleculer-web": "^0.11.0",

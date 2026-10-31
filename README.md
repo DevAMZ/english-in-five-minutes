@@ -58,6 +58,7 @@ scripts/              Preparación del entorno
 | `npm run mail:inbox`       | Muestra los enlaces de los últimos correos locales                               |
 | `npm run mail:check`       | Comprueba la configuración del transporte sin mostrar la clave ni enviar correos |
 | `npm run mail:verify`      | Comprueba la conexión y autenticación SMTP sin enviar mensajes                   |
+| `npm run google:check`     | Revisa el ID público y el origen del acceso con Google                           |
 | `npm test`                 | Pruebas de validación, parametrización, permisos y gateway HTTP                  |
 | `npm run test:integration` | Pruebas con MySQL real en una base temporal independiente                        |
 
@@ -69,12 +70,13 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 - Implementado en sandbox: checkout React propio, Openpay.js y antifraude, 3D Secure, confirmación de inscripciones, órdenes durables, conciliación, webhook autenticado, historial del alumno, pagos administrativos y comprobantes imprimibles. Los cobros de producción permanecen deshabilitados.
 - Implementada la resolución de revisiones: reasignación con cupo, precio e historial conservados; reembolso total sandbox por superadministrador; motivo, responsable y fechas; una resolución durable por pago.
 - Correo con Gmail por SMTP cifrado, remitente derivado de la cuenta, comprobación de conexión sin mensajes y errores sanitizados. En la instalación personal ya está activo; el usuario confirmó la recepción real del correo y el cambio de contraseña. En una instalación nueva se configura la cuenta y su contraseña de aplicación. Resend conserva su adaptador HTTPS con idempotencia como alternativa opcional.
-- Verificado contra MySQL 8.0.46: 50 pruebas unitarias y HTTP, más 56 de integración. También se completaron un pago de prueba con 3D Secure y la devolución total de $1.00 MXN con el proveedor sandbox real. Consulta [los resultados](docs/VERIFICACION.md).
+- Acceso con Google preparado: botón oficial, registro de alumnos, vinculación con contraseña actual, nonce de un solo uso y sesiones propias. Se activa al completar GOOGLE_CLIENT_ID; la autorización real de Google está pendiente de ese ID y de la prueba en el navegador.
+- Verificado contra MySQL 8.0.46: 56 pruebas unitarias y HTTP, más 67 de integración. También se completaron un pago de prueba con 3D Secure y la devolución total de $1.00 MXN con el proveedor sandbox real. Consulta [los resultados](docs/VERIFICACION.md).
 - Semillas y panel personal verificados: un superadministrador activo y tres cursos publicados. En una instalación nueva, completa `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `apps/api/.env` y ejecuta `npm run db:seed`. Las pruebas usan cuentas temporales independientes.
 
 ## Git y despliegue
 
-El repositorio local está inicializado en Git; esta etapa se desarrolla en `codex/gmail-email`. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
+El repositorio local está inicializado en Git; esta etapa se desarrolla en `codex/google-login`. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
 
 Netlify alojará el frontend compilado mediante `netlify.toml`; puede utilizar su dirección gratuita `netlify.app`. Moleculer y MySQL necesitan alojamiento aparte. Antes de publicar se debe configurar HTTPS, el origen permitido, SMTP y los secretos del servidor, y comprobar que el alojamiento del API permita SMTP saliente. Los enlaces de recuperación usan APP_URL. También hay que verificar cookies, CORS y el recorrido completo publicado.
 
@@ -87,3 +89,5 @@ Para probar inscripciones y pagos, consulta [Openpay personalizado en sandbox](d
 Para cerrar revisiones, consulta [Resoluciones y reembolsos](docs/RESOLUCIONES_PAGOS.md).
 
 Para configurar el correo sin comprar dominio, consulta [Gmail y Netlify](docs/CORREO_GMAIL.md). [Resend y dominios](docs/CORREO_RESEND.md) queda como alternativa opcional.
+
+Para habilitar el botón y vincular tu cuenta existente, consulta [Iniciar sesión con Google](docs/LOGIN_GOOGLE.md).

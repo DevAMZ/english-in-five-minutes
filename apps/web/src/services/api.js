@@ -23,6 +23,7 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
       window.dispatchEvent(new Event('session-expired'));
     const error = new Error(data.message || 'No se pudo completar la solicitud.');
     error.status = response.status;
+    error.type = data.type || 'REQUEST_ERROR';
     error.fields = data.fields || {};
     throw error;
   }

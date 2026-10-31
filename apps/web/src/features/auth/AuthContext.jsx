@@ -32,6 +32,7 @@ export function AuthProvider({ children }) {
   }
   async function logout() {
     await api('/auth/logout', { method: 'POST', body: {} });
+    window.google?.accounts?.id?.disableAutoSelect();
     setUser(null);
   }
   return (

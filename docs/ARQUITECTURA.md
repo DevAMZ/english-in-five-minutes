@@ -60,3 +60,11 @@ El servicio protegido `mailer.passwordReset` conserva el contrato del flujo de a
 Resend conserva su adaptador opcional con fetch nativo, endpoint fijo HTTPS, clave del backend e idempotencia derivada del hash del token. Reutiliza cuerpo y referencia en reintentos acotados de fallos transitorios; no repite rechazos permanentes ni cuotas agotadas.
 
 Los procedimientos de recuperación, su vigencia y la revocación de sesiones permanecen vigentes. Las pruebas usan proveedores simulados, un servidor SMTP en loopback y MySQL real sin enviar mensajes externos; `file` conserva el buzón aislado de desarrollo. No se añadió una cola durable ni un webhook de entrega; la aceptación del proveedor no equivale a entrega en la bandeja. Consulta [Gmail y Netlify](CORREO_GMAIL.md) y [Resend opcional](CORREO_RESEND.md).
+
+## Identidad de Google
+
+React usa el botón oficial de Google Identity Services. Moleculer verifica la credencial con google-auth-library; no confía en un correo o identificador proporcionado por el navegador. La configuración pública del cliente se obtiene del backend. Un nonce y una cookie HttpOnly de cinco minutos ligan el intento al navegador; la transacción consume el desafío una sola vez y crea una sesión propia de ocho horas. El JWT no se persiste ni se registra.
+
+La vinculación exige reautenticar con la contraseña actual y conservar la misma sesión. El procedimiento comprueba de nuevo contraseña, sesión y actividad antes de asociar la identidad. No se fusionan cuentas por coincidencia del correo ni se cambian los roles. Las cuentas nuevas son alumnos y tienen password_hash NULL hasta que establezcan una contraseña mediante la recuperación existente.
+
+Las migraciones 012–014 y seis procedimientos implementan los desafíos, la identidad, la vinculación y el acceso. Los identificadores internos son INT y el sub de Google es VARCHAR con comparación binaria. El bloqueo se realiza por identidad y las claves únicas impiden duplicados; la limpieza acotada se completa antes de bloquear usuarios. Consulta [el diseño y la configuración](LOGIN_GOOGLE.md).

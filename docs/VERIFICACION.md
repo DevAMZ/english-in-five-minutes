@@ -141,3 +141,19 @@ El recorrido HTTP con MySQL temporal y SMTP simulado completó registro, login, 
 La conexión real a Gmail, el cifrado y la autenticación con las credenciales guardadas por el usuario se comprobaron satisfactoriamente, sin enviar mensajes durante ese diagnóstico. Se activó `MAIL_TRANSPORT=smtp` en el `.env` local y se reinició el backend; el API respondió HTTP 200. Posteriormente, el usuario solicitó una recuperación desde la aplicación y confirmó que recibió el correo real y pudo cambiar la contraseña. La recepción y el cambio quedan verificados por esa confirmación del usuario; no se afirma que esta comprobación manual haya incluido todos los casos cubiertos por la suite automatizada.
 
 Compilación de React correcta. La guía [Gmail y Netlify](CORREO_GMAIL.md) detalla la configuración local, los secretos del backend y APP_URL/WEB_ORIGIN al publicar. El despliegue todavía requiere alojamiento para Moleculer y MySQL y comprobar SMTP saliente en ese alojamiento.
+
+## Acceso y vinculación con Google
+
+Suite vigente: **56 pruebas unitarias y HTTP + 67 de integración = 123**. Se incorporó google-auth-library y las migraciones 012–014. Estas migraciones ya están aplicadas en la base personal; la cuenta de ejecución conserva permiso EXECUTE y db:check pasa. No se crearon identidades de Google en cuentas personales ni se modificaron sus contraseñas durante las pruebas.
+
+Las pruebas de identidad utilizan firmas RSA reales con claves temporales y certificados simulados. Verifican firma incorrecta, emisor, audiencia, vencimiento, correo verificado, nonce, sub como texto, nombres con acentos y mensajes sin el JWT. El modo sin cliente configurado conserva el login existente y rechaza las acciones de Google sin consultar al proveedor.
+
+Con MySQL real en bases temporales se verificaron registro sin contraseña, rol de alumno, sesión HttpOnly, acceso posterior por sub sin sobrescribir el correo local, vinculación del superadministrador con contraseña actual y permisos intactos, rechazo de correos distintos, identidad única por usuario, rechazo de vinculación entre dos usuarios, aislamiento por navegador y propósito, vencimiento, consumo único y solicitudes con origen incorrecto. Las pruebas cubren entradas SQL, privilegios enviados por el cliente, límites de intentos, registro concurrente y consumo simultáneo del mismo desafío.
+
+También se comprobó que una contraseña cambiada o sesión revocada invalide una vinculación pendiente, que las cuentas desactivadas no puedan entrar por Google y que una cuenta nueva pueda establecer contraseña por el correo local conservando ambos accesos. Los archivos de correo y las bases/cuentas temporales se eliminaron al terminar; no se enviaron mensajes externos.
+
+La suite completa previa de reservas, pagos, reembolsos y correo pasó junto con las pruebas iniciales de Google; los casos añadidos después y la revisión del orden de bloqueos se verificaron con las suites afectadas. Compilación y formato correctos. Se conserva el funcionamiento de Gmail; sus credenciales no se cambiaron.
+
+Revisión del navegador: login personal sin Google configurado, sin errores de consola; registro con nombres faltantes, navegación a Mi cuenta y vinculación confirmada en una vista aislada con API y Google simulados, sin errores de React. La captura de esa prueba es `.local/previews/google-link-simulated.png`; no representa una autorización real de Google. La vista de pruebas no usa la base personal.
+
+GOOGLE_CLIENT_ID está preparado en el `.env` local. El ID público del usuario, los orígenes autorizados y la prueba con una cuenta de Google real siguen pendientes. El botón se muestra al configurar el cliente. No se afirma que las pruebas con firmas locales validen la configuración de la consola de Google, FedCM o el despliegue de Netlify.

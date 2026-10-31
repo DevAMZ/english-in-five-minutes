@@ -1,6 +1,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 process.env.PORT = '0';
+process.env.GOOGLE_CLIENT_ID = '';
 const { createBroker } = await import('../../src/broker.js');
 const { config } = await import('../../src/config.js');
 let broker, base;
@@ -54,4 +55,17 @@ test('La sesión anónima puede consultarse sin conectarse a MySQL', async () =>
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { user: null });
   assert.equal(response.headers.get('cache-control'), 'no-store');
+});
+
+test('Sin ID de Google el login existente permanece disponible y no se intenta consultar Google ni MySQL', async () => {
+  const settings = await fetch(`${base}/auth/google/config`);
+  assert.deepEqual(await settings.json(), { enabled: false, clientId: null });
+  const response = await fetch(`${base}/auth/google/challenge`, {
+    method: 'POST',
+    headers: { Origin: config.origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ purpose: 'login' }),
+  });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).type, 'GOOGLE_NOT_CONFIGURED');
+  assert.deepEqual(await (await fetch(`${base}/auth/me`)).json(), { user: null });
 });

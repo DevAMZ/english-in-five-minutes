@@ -8,9 +8,22 @@ import {
   loginSchema,
   forgotSchema,
   resetSchema,
+  googleChallengeSchema,
+  googleCredentialSchema,
+  googleProfileSchema,
 } from '../validators/index.js';
-import { hash, newToken, sessionToken, setSessionCookie } from '../lib/security.js';
+import {
+  hash,
+  newToken,
+  sessionToken,
+  setSessionCookie,
+  requireRole,
+  googleBrowserToken,
+  setGoogleBrowserCookie,
+} from '../lib/security.js';
 import { fail } from '../lib/errors.js';
+import { config } from '../config.js';
+import { createGoogleVerifier, googleClientIdPattern } from '../lib/google.js';
 
 const genericRecovery =
   'Si el correo está registrado, recibirás un enlace para recuperar tu contraseña.';
@@ -18,6 +31,155 @@ export default {
   name: 'auth',
   dependencies: ['db', 'mailer'],
   actions: {
+    googleConfiguration: {
+      handler() {
+        const enabled = googleClientIdPattern.test(config.googleClientId);
+        return { enabled, clientId: enabled ? config.googleClientId : null };
+      },
+    },
+    googleStatus: {
+      async handler(ctx) {
+        const user = requireRole(ctx);
+        const status = first(await call(ctx, 'sp_google_status', [user.id]));
+        return { linked: Boolean(status.linked), hasPassword: Boolean(status.has_password) };
+      },
+    },
+    googleChallenge: {
+      async handler(ctx) {
+        this.requireGoogle();
+        const data = validate(googleChallengeSchema, ctx.params);
+        await this.requestLimit(ctx, 'google-challenge', 5, 900);
+        let userId = null,
+          verifiedHash = null,
+          session = null;
+        if (data.purpose === 'link') {
+          const user = requireRole(ctx);
+          const account = hash(`account:${user.email}`),
+            ip = hash(`ip:${ctx.meta.ip}`);
+          const limits = first(await call(ctx, 'sp_auth_limits', [account, ip]));
+          if (Number(limits.failures) >= 5)
+            throw fail(
+              'Demasiados intentos. Inténtalo nuevamente en 15 minutos.',
+              429,
+              'RATE_LIMITED',
+            );
+          const current = first(await call(ctx, 'sp_auth_find', [user.email]));
+          const valid = await bcrypt.compare(
+            data.password || '',
+            current?.password_hash || this.dummyHash,
+          );
+          if (
+            !valid ||
+            !current?.active ||
+            current.id !== user.id ||
+            !current.password_hash ||
+            Buffer.byteLength(data.password || '', 'utf8') > 72
+          ) {
+            await call(ctx, 'sp_auth_failure', [account, ip]);
+            throw fail(
+              'La contraseña actual no es correcta. Revísala para vincular Google.',
+              400,
+              'INVALID_CREDENTIALS',
+            );
+          }
+          userId = user.id;
+          verifiedHash = current.password_hash;
+          session = hash(sessionToken(ctx));
+        } else if (ctx.meta.user) {
+          throw fail(
+            'Para asociar Google a tu cuenta, utiliza la sección de Mi cuenta.',
+            409,
+            'GOOGLE_LINK_REQUIRED',
+          );
+        }
+        const nonce = newToken(),
+          browser = newToken();
+        await call(ctx, 'sp_google_challenge_start', [
+          hash(nonce),
+          hash(browser),
+          data.purpose,
+          userId,
+          session,
+          verifiedHash,
+        ]);
+        setGoogleBrowserCookie(ctx, browser);
+        return { nonce, expiresIn: 300, clientId: config.googleClientId };
+      },
+    },
+    googleLogin: {
+      async handler(ctx) {
+        this.requireGoogle();
+        if (ctx.meta.user)
+          throw fail('Vincula Google desde Mi cuenta.', 409, 'GOOGLE_LINK_REQUIRED');
+        const data = validate(googleCredentialSchema, ctx.params);
+        await this.requestLimit(ctx, 'google-login', 5, 900);
+        const { identity, browser } = await this.googleIdentity(ctx, data.credential, 'login');
+        const state = first(
+          await call(ctx, 'sp_google_account_state', [identity.sub, identity.email]),
+        );
+        if (!state.linked && state.email_exists)
+          throw fail(
+            'Inicia sesión con tu contraseña y vincula Google desde Mi cuenta.',
+            409,
+            'GOOGLE_LINK_REQUIRED',
+          );
+        let profile = { firstName: null, lastName: null };
+        if (!state.linked) {
+          const parsed = googleProfileSchema.safeParse({
+            firstName: data.firstName ?? identity.given_name ?? '',
+            lastName: data.lastName ?? identity.family_name ?? '',
+          });
+          if (!parsed.success) {
+            const fields = {};
+            for (const issue of parsed.error.issues) fields[issue.path[0]] ??= issue.message;
+            throw fail(
+              'Completa tu nombre y apellidos para crear la cuenta.',
+              422,
+              'GOOGLE_PROFILE_REQUIRED',
+              fields,
+            );
+          }
+          profile = parsed.data;
+        }
+        const token = newToken();
+        const user = first(
+          await call(ctx, 'sp_google_signin', [
+            hash(identity.nonce),
+            hash(browser),
+            identity.sub,
+            identity.email,
+            profile.firstName,
+            profile.lastName,
+            hash(token),
+          ]),
+        );
+        setSessionCookie(ctx, token);
+        setGoogleBrowserCookie(ctx, '', true);
+        return { user };
+      },
+    },
+    googleLink: {
+      async handler(ctx) {
+        this.requireGoogle();
+        const user = requireRole(ctx);
+        const data = validate(googleCredentialSchema, ctx.params);
+        await this.requestLimit(ctx, 'google-link', 5, 900);
+        const { identity, browser } = await this.googleIdentity(ctx, data.credential, 'link');
+        await call(ctx, 'sp_google_link', [
+          hash(identity.nonce),
+          hash(browser),
+          user.id,
+          hash(sessionToken(ctx)),
+          identity.sub,
+          identity.email,
+        ]);
+        setGoogleBrowserCookie(ctx, '', true);
+        return {
+          linked: true,
+          message: 'Google quedó vinculado. Ya puedes usarlo para iniciar sesión.',
+        };
+      },
+    },
     signup: {
       async handler(ctx) {
         const data = validate(signupSchema, ctx.params);
@@ -69,6 +231,7 @@ export default {
         const token = sessionToken(ctx);
         if (token) await call(ctx, 'sp_auth_session_delete', [hash(token)]);
         setSessionCookie(ctx, '', true);
+        setGoogleBrowserCookie(ctx, '', true);
         return { message: 'Cerraste sesión correctamente.' };
       },
     },
@@ -115,6 +278,34 @@ export default {
     },
   },
   methods: {
+    requireGoogle() {
+      if (!googleClientIdPattern.test(config.googleClientId))
+        throw fail(
+          'El acceso con Google todavía no está configurado.',
+          503,
+          'GOOGLE_NOT_CONFIGURED',
+        );
+    },
+    async googleIdentity(ctx, credential, purpose) {
+      const browser = googleBrowserToken(ctx);
+      const identity = await this.verifyGoogle(credential);
+      const challenge = first(
+        await call(ctx, 'sp_google_challenge_get', [hash(identity.nonce), hash(browser)]),
+      );
+      if (
+        !challenge ||
+        challenge.purpose !== purpose ||
+        (purpose === 'link' &&
+          (challenge.user_id !== ctx.meta.user?.id ||
+            challenge.session_hash !== hash(sessionToken(ctx))))
+      )
+        throw fail(
+          'El intento de acceso con Google venció o ya fue utilizado. Inicia otro.',
+          400,
+          'GOOGLE_CHALLENGE_INVALID',
+        );
+      return { identity, browser };
+    },
     async requestLimit(ctx, action, limit, seconds) {
       const result = first(
         await call(ctx, 'sp_request_limit', [hash(`${action}:${ctx.meta.ip}`), limit, seconds]),
@@ -129,5 +320,8 @@ export default {
   },
   async started() {
     this.dummyHash = await bcrypt.hash(newToken(), 12);
+  },
+  created() {
+    this.verifyGoogle = createGoogleVerifier(config.googleClientId);
   },
 };

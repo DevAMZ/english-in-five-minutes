@@ -111,6 +111,12 @@ Para el portafolio con pocos envíos puede mantenerse Gmail. El backend debe est
 
 Gmail tiene cuotas y posibles bloqueos de seguridad: no se ofrece como solución para envíos de gran volumen. No se deshabilita la validación de certificados TLS. `MAIL_TRANSPORT=file` y el remitente de prueba de Resend están bloqueados en producción. Si más adelante eliges Resend, entonces se configurará su dominio verificado y la clave correspondiente.
 
+## 6. Acceso con Google opcional
+
+Completa `GOOGLE_CLIENT_ID` en `apps/api/.env` con el ID público de un cliente OAuth de tipo Aplicación web y autoriza el origen exacto del frontend en Google. Ejecuta `npm run google:check` y reinicia el API. React consulta ese identificador público al backend; no se configura un secreto del cliente ni se duplica el ID en el frontend.
+
+Sin el ID, el login habitual permanece disponible. Las cuentas existentes se vinculan desde Mi cuenta después de confirmar la contraseña actual. Consulta [la configuración y las reglas completas](LOGIN_GOOGLE.md).
+
 ## Errores habituales
 
 Para habilitar los pagos de prueba, sigue [Openpay personalizado en sandbox](OPENPAY_SANDBOX.md). Reinicia el API cuando cambies las llaves en `.env`; ejecutar las semillas no cambia la contraseña de una cuenta existente.

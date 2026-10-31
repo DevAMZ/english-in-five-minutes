@@ -16,6 +16,7 @@ export const config = Object.freeze({
   appUrl: process.env.APP_URL || 'http://127.0.0.1:5173',
   cookieName: production ? '__Host-eifm_session' : 'eifm_session',
   mailDirectory: path.join(projectRoot, '.local', 'mail'),
+  googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
   openpay: {
     merchantId: process.env.OPENPAY_MERCHANT_ID || '',
     publicKey: process.env.OPENPAY_PUBLIC_KEY || '',

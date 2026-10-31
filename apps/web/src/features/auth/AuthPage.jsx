@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight, Check, LockKeyhole, Sparkles } from 'lucide-re
 import { Brand, Button, Field, Notice } from '../../components/ui';
 import { api } from '../../services/api';
 import { useAuth } from './AuthContext';
+import { GoogleLogin } from './GoogleAccess';
 
 const settings = {
   login: ['Qué gusto verte de nuevo.', 'Tu siguiente paso está esperándote.', 'Iniciar sesión'],
@@ -24,10 +25,11 @@ const settings = {
   ],
 };
 export default function AuthPage({ mode }) {
-  const { user, login, loading } = useAuth(),
+  const { user, login, loading, setUser } = useAuth(),
     navigate = useNavigate(),
     location = useLocation();
   const [busy, setBusy] = useState(false),
+    [googleBusy, setGoogleBusy] = useState(false),
     [error, setError] = useState(null),
     [success, setSuccess] = useState('');
   const [token] = useState(() => location.hash.slice(1));
@@ -39,7 +41,7 @@ export default function AuthPage({ mode }) {
     return <Navigate to={user.role === 'student' ? '/mi-cuenta' : '/admin'} replace />;
   async function onSubmit(event) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || googleBusy) return;
     const data = Object.fromEntries(new FormData(event.currentTarget));
     if (['signup', 'reset'].includes(mode)) {
       if (data.password !== data.confirmPassword) {
@@ -129,6 +131,24 @@ export default function AuthPage({ mode }) {
           <p className="auth-subtitle">{subtitle}</p>
           {error && <Notice>{error.message}</Notice>}
           {success && <Notice success>{success}</Notice>}
+          {['login', 'signup'].includes(mode) && !success && (
+            <GoogleLogin
+              disabled={busy}
+              onBusy={setGoogleBusy}
+              onSuccess={(signedIn) => {
+                setUser(signedIn);
+                const target = location.state?.from;
+                navigate(
+                  target?.startsWith('/') && !target.startsWith('//')
+                    ? target
+                    : signedIn.role === 'student'
+                      ? '/mi-cuenta'
+                      : '/admin',
+                  { replace: true },
+                );
+              }}
+            />
+          )}
           {!success && (
             <form className="stack-form" onSubmit={onSubmit}>
               {mode === 'signup' && (
@@ -202,7 +222,7 @@ export default function AuthPage({ mode }) {
               <Button
                 type="submit"
                 loading={busy}
-                disabled={mode === 'reset' && !/^[a-f0-9]{64}$/.test(token)}
+                disabled={googleBusy || (mode === 'reset' && !/^[a-f0-9]{64}$/.test(token))}
               >
                 {submit}
                 <ArrowUpRight size={18} />

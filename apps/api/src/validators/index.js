@@ -43,6 +43,20 @@ export const signupSchema = z
     message: 'Las contraseñas no coinciden.',
   });
 export const loginSchema = z.object({ email, password: z.string().min(1).max(256) }).strict();
+export const googleChallengeSchema = z
+  .object({
+    purpose: z.enum(['login', 'link']),
+    password: z.string().min(1).max(256).optional(),
+  })
+  .strict();
+export const googleCredentialSchema = z
+  .object({
+    credential: z.string().min(50).max(10000),
+    firstName: z.string().max(100).optional(),
+    lastName: z.string().max(100).optional(),
+  })
+  .strict();
+export const googleProfileSchema = z.object({ firstName: name, lastName: name }).strict();
 export const forgotSchema = z.object({ email }).strict();
 export const resetSchema = z
   .object({ token: z.string().regex(/^[a-f0-9]{64}$/), password, confirmPassword: z.string() })
