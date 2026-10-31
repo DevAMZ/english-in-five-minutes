@@ -40,4 +40,6 @@ API preparado en Alwaysdata con acceso SSH cuya huella fue verificada, dependenc
 
 El usuario activó el sitio Node.js en Alwaysdata con `HOST=::`. El API público por HTTPS ya devuelve salud con MySQL conectado y catálogo paginado. También se verificaron login del superadministrador remoto, cookie segura, sesión, dashboard, logout, rechazo de la cookie revocada y de un origen ajeno. Faltan el frontend de Netlify, su configuración de origen y proxy, y los recorridos completos desde el navegador.
 
+Frontend publicado en `https://english-in-five-minutes.netlify.app/` y conectado por proxy firmado a Alwaysdata y Aiven. Configurados APP_URL y WEB_ORIGIN finales; origen de Google autorizado por el usuario. Se verificaron salud, catálogo, autenticación, cookies seguras, permisos y revocación por HTTP desde Netlify, además de la resistencia a cabeceras falsas de IP. Catálogo y botón de Google revisados visualmente; plantilla de recuperación comprobada sin envíos. Pendiente la confirmación manual de Google, correo y pagos sandbox en el navegador del usuario.
+
 No se da por completada una etapa porque su interfaz exista: se comprueba también su persistencia, permisos y manejo de errores.

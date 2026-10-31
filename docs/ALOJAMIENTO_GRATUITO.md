@@ -1,6 +1,6 @@
 # Alojamiento gratuito para el portafolio
 
-Revisión: 31 de octubre de 2026. Esta propuesta conserva React JSX, Moleculer, MySQL y Gmail. La compatibilidad se revisó en documentación oficial y en la configuración del proyecto. MySQL en Aiven ya está preparado y verificado, y el API de Alwaysdata responde públicamente por HTTPS. Falta conectar el frontend en Netlify.
+Revisión: 31 de octubre de 2026. El proyecto conserva React JSX, Moleculer, MySQL y Gmail. MySQL en Aiven está preparado y verificado; el API de Alwaysdata está publicado por HTTPS y conectado mediante proxy firmado al frontend de Netlify. Consulta [la verificación del sitio publicado](DESPLIEGUE_NETLIFY.md).
 
 ## Combinación propuesta
 
@@ -64,4 +64,4 @@ Los pasos 1–3 ya se comprobaron con la instancia MySQL real. Continúan pendie
 
 ## Siguiente paso
 
-Las cuentas Free de Alwaysdata y Aiven ya están creadas, MySQL está preparado y el API está publicado por HTTPS. Sigue publicar React en Netlify, configurar los orígenes y el proxy, y verificar el recorrido completo desde el navegador. GitHub todavía requiere crear y añadir el repositorio remoto.
+Las cuentas Free están configuradas, el repositorio privado está en DevAMZ y React ya está publicado en Netlify con el API conectado. Se verificaron catálogo, login, sesión, permisos, proxy e IP. Siguen las comprobaciones manuales de Google, correo y pagos sandbox desde el navegador del usuario.

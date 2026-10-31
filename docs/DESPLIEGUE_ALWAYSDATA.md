@@ -1,6 +1,6 @@
 # API publicado en Alwaysdata
 
-El alojamiento gratuito `englishinfiveminutes` ya ejecuta el API públicamente por HTTPS. El usuario guardó la configuración del sitio Node.js y se verificaron la salud de MySQL, el catálogo y la sesión del superadministrador remoto por HTTP público. Netlify sigue pendiente.
+El alojamiento gratuito `englishinfiveminutes` ya ejecuta el API públicamente por HTTPS y recibe solicitudes firmadas desde [el frontend de Netlify](https://english-in-five-minutes.netlify.app/). Se verificaron salud, catálogo, login, cookie segura y revocación de sesión a través del dominio final.
 
 URL de comprobación: [salud del API](https://englishinfiveminutes.alwaysdata.net/api/health).
 
@@ -73,11 +73,11 @@ Comprobaciones públicas realizadas:
 
 Estas comprobaciones se hicieron con un cliente HTTP, sin imprimir contraseñas ni cookies. La sesión de comprobación quedó revocada. No prueban todavía las cookies desde el navegador de Netlify ni el acceso real con Google en ese origen.
 
-## Conexión con Netlify pendiente
+## Conexión con Netlify activa
 
-El código se actualizó a ca54efb para verificar el proxy firmado de Netlify y su IP de cliente. Se conservó la revisión anterior como respaldo. El usuario reinició el sitio y la comprobación pública confirmó HTTP 200 para acceso directo y firma válida, y HTTP 403 para una firma falsa. Se mantiene el origen provisional hasta conocer la URL real del proyecto Netlify.
+El código se actualizó a ca54efb para verificar el proxy firmado de Netlify y su IP de cliente. Se conservó la revisión anterior como respaldo. El usuario reinició el sitio y la comprobación pública confirmó HTTP 200 para acceso directo y firma válida, y HTTP 403 para una firma falsa. También se comprobó el proxy real de Netlify.
 
-`APP_URL` y `WEB_ORIGIN` tienen provisionalmente la dirección de Alwaysdata para los diagnósticos de producción. Se sustituirán por la URL HTTPS real de Netlify antes de probar el acceso y los enlaces de recuperación desde el sitio final. Todavía faltan el proxy `/api`, la identificación fiable de IP detrás de los proxies, las cookies y los orígenes autorizados de Google en el entorno público.
+`APP_URL` y `WEB_ORIGIN` apuntan a `https://english-in-five-minutes.netlify.app`. El usuario reinició el sitio después del cambio y confirmó el alta del origen en Google Cloud. El proxy `/api`, la IP reenviada, la sesión por HTTP y los enlaces generados por la plantilla de recuperación quedaron comprobados.
 
 El acceso con Google real, los correos con enlaces finales y los pagos sandbox deberán probarse otra vez desde la web publicada. No se consideran verificados por los diagnósticos internos.
 

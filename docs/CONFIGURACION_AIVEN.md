@@ -1,6 +1,6 @@
 # Preparación de MySQL en Aiven
 
-El usuario confirmó en los paneles MySQL con plan Free-1-1gb en Aiven y el alojamiento `englishinfiveminutes` con plan Free a 0 € en Alwaysdata. La conexión real se verificó contra MySQL 8.4.11 con TLS activo. Las 72 pruebas de integración pasaron en bases temporales de Aiven; después se aplicaron las 16 migraciones y las semillas en la base remota. El API público todavía no está desplegado.
+El usuario confirmó en los paneles MySQL con plan Free-1-1gb en Aiven y el alojamiento `englishinfiveminutes` con plan Free a 0 € en Alwaysdata. La conexión real se verificó contra MySQL 8.4.11 con TLS activo. Las 72 pruebas de integración pasaron en bases temporales de Aiven; después se aplicaron las 16 migraciones y las semillas en la base remota. El API ya está publicado y conectado al frontend de Netlify; consulta [el estado completo](DESPLIEGUE_NETLIFY.md).
 
 ## Archivo privado separado
 

@@ -78,17 +78,17 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 
 El repositorio privado está en [DevAMZ/english-in-five-minutes](https://github.com/DevAMZ/english-in-five-minutes), con `main` como rama de publicación. La preparación de Netlify se desarrolla en `feature/netlify-deploy`. Las ramas usan `feature/`, `fix/` o `docs/`, según el trabajo. No subas `.env`, archivos de `.local` ni credenciales.
 
-Netlify alojará el frontend compilado mediante `netlify.toml`; puede utilizar su dirección gratuita `netlify.app`. Moleculer y MySQL necesitan alojamiento aparte. Antes de publicar se debe configurar HTTPS, el origen permitido, SMTP y los secretos del servidor, y comprobar que el alojamiento del API permita SMTP saliente. Los enlaces de recuperación usan APP_URL. También hay que verificar cookies, CORS y el recorrido completo publicado.
+El frontend está publicado en [English in Five Minutes](https://english-in-five-minutes.netlify.app/). Netlify sirve React y reenvía `/api` mediante un proxy firmado a Moleculer en Alwaysdata, conectado por TLS a MySQL en Aiven. Los secretos del servidor permanecen en Alwaysdata; Netlify conserva únicamente el secreto privado de su proxy. `APP_URL` y `WEB_ORIGIN` apuntan al frontend final.
 
 Consulta [la arquitectura](docs/ARQUITECTURA.md) y [las etapas pendientes](docs/ROADMAP.md).
 
-La propuesta gratuita para el portafolio es Netlify Free para React, Alwaysdata Free para Moleculer y Aiven MySQL Free para los procedimientos, conservando Gmail. Consulta [compatibilidad, límites y preparación pendiente](docs/ALOJAMIENTO_GRATUITO.md). Alwaysdata Free solo admite uso personal sin ventas reales; la aplicación se mantendrá en sandbox durante las demostraciones. El API ya está publicado; falta el frontend en Netlify.
+El portafolio usa Netlify Free para React, Alwaysdata Free para Moleculer y Aiven MySQL Free para los procedimientos, conservando Gmail. Consulta [compatibilidad y límites](docs/ALOJAMIENTO_GRATUITO.md). Alwaysdata Free solo admite uso personal sin ventas reales; la aplicación se mantiene en sandbox durante las demostraciones.
 
 Los planes gratuitos de Aiven y Alwaysdata ya fueron confirmados por el usuario. MySQL 8.4.11 de Aiven está conectado con TLS, 16 migraciones aplicadas, usuario de aplicación limitado a `EXECUTE`, superadministrador y tres cursos publicados. Las 72 pruebas de integración también pasaron en Aiven. Consulta [la configuración separada y la verificación](docs/CONFIGURACION_AIVEN.md).
 
-El API ya está publicado en Alwaysdata: código, dependencias, configuración privada y conexiones reales a MySQL y Gmail comprobadas. También pasaron las 64 pruebas unitarias/HTTP en Node.js 24. Por HTTPS público se verificaron salud, catálogo, login, cookie segura, dashboard, logout y rechazo de la sesión revocada. Falta conectar Netlify y comprobar los recorridos desde el navegador del sitio final. Consulta [el estado del despliegue y los pasos pendientes](docs/DESPLIEGUE_ALWAYSDATA.md).
+El API está publicado en Alwaysdata, con MySQL y autenticación de Gmail comprobados desde el alojamiento. Pasaron las 71 pruebas unitarias/HTTP en Node.js 24. A través del dominio final de Netlify se verificaron salud, catálogo, login, cookie segura, dashboard, logout, rechazo de la sesión revocada y de un origen ajeno. Consulta [el estado de Alwaysdata](docs/DESPLIEGUE_ALWAYSDATA.md).
 
-React está preparado para usar `/api` a través del proxy firmado de Netlify, conservando las credenciales del API en Alwaysdata y los límites existentes por IP verificada. Consulta [la importación y configuración de Netlify](docs/DESPLIEGUE_NETLIFY.md).
+El navegador ya muestra el catálogo y el botón oficial de Google. El usuario autorizó el origen final en Google Cloud. Quedan por confirmar el acceso real con Google, un correo de recuperación y los pagos sandbox desde el navegador del usuario. Consulta [la configuración y verificación de Netlify](docs/DESPLIEGUE_NETLIFY.md).
 
 Para administrar clases y apartados, consulta [Horarios, cupos y reservas](docs/HORARIOS_RESERVAS.md).
 

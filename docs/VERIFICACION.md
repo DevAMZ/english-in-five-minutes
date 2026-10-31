@@ -221,3 +221,15 @@ Suite local: **71 pruebas unitarias y HTTP + 72 de integración = 143**, todas a
 La firma real de Netlify y los recorridos desde su dominio todavía requieren comprobación con el proyecto publicado y su URL definitiva. Consulta [el despliegue de Netlify](DESPLIEGUE_NETLIFY.md).
 
 Repositorio privado creado en DevAMZ y rama main subida. El API se actualizó a ca54efb y pasaron las 71 pruebas unitarias/HTTP en Alwaysdata con Node.js 24. El usuario reinició el sitio; por HTTPS público se comprobó HTTP 200 para acceso directo y una firma válida generada durante el diagnóstico, y HTTP 403 para una firma falsa. Se mantiene pendiente la firma real de Netlify y el origen final del frontend.
+
+## Netlify conectado al API real
+
+El usuario publicó `https://english-in-five-minutes.netlify.app/`. Se actualizaron únicamente APP_URL y WEB_ORIGIN de la configuración privada remota y su copia privada local. El usuario reinició el sitio de Alwaysdata y confirmó que añadió el origen a Google Cloud. El `.env` local de desarrollo se conservó.
+
+Pasaron las comprobaciones HTTP a través del proxy real de Netlify: salud con MySQL conectado, catálogo paginado, configuración pública de Google, login del superadministrador remoto, cookie HttpOnly/Secure, sesión, dashboard, logout y rechazo de la cookie revocada. El dashboard anónimo devuelve 401 y un POST con origen ajeno, 403. Las rutas de React se entregan correctamente al recargar.
+
+Se enviaron dos preparaciones de Google con IP falsas en las cabeceras del cliente y se comprobó que no generaran contadores para esas IP: Netlify sustituyó las cabeceras. Solo se consultaron los dos hashes de prueba, sin registrar la IP real, tokens ni cookies.
+
+La revisión visual mostró los tres cursos, sus precios y acentos, el formulario de acceso y el botón oficial de Google. La plantilla de recuperación se renderizó con transporte simulado: enlace al frontend final correcto, sin enviar correo ni cambiar contraseñas. La configuración de Openpay devuelve sandbox sin clave privada. Se revisaron el HTML y los recursos JS/CSS publicados sin encontrar credenciales del entorno.
+
+Se observó un 502 transitorio inmediatamente después del reinicio; las siguientes comprobaciones directas y mediante Netlify pasaron. Los recorridos reales de Google, entrega de correo, reservas y pagos sandbox desde el navegador del usuario continúan pendientes. Las comprobaciones de esta etapa no hicieron cargos ni reembolsos. Captura sin credenciales en `.local/previews/netlify-login-connected.png`.

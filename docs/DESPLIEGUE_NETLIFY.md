@@ -17,7 +17,7 @@ En Netlify: **Add new project → Import an existing project → GitHub**. Selec
 | Node.js                | 24                   |
 | URL del API para React | `/api`               |
 
-La importación y el despliegue real de Netlify todavía requieren comprobación. Antes de publicarlo hay que conocer su URL final y configurar los valores privados y el origen del API.
+El usuario completó la importación y publicó [English in Five Minutes](https://english-in-five-minutes.netlify.app/). El proyecto ya se conecta al API de Alwaysdata mediante el proxy firmado. `APP_URL` y `WEB_ORIGIN` del servidor apuntan a `https://english-in-five-minutes.netlify.app`, sin barra final, y el usuario reinició el sitio para cargar esos valores.
 
 ## Proxy firmado y credenciales
 
@@ -31,17 +31,31 @@ El API verifica la firma HS256 con `jose`, emisor `netlify`, caducidad, URL del 
 
 No se acepta una firma para otro sitio o para deploy previews. No se añaden consultas SQL a los servicios; los contadores siguen usando sus procedimientos almacenados existentes.
 
-El API de Alwaysdata ya ejecuta la revisión ca54efb, con 71 pruebas unitarias/HTTP aprobadas también en Node.js 24. El usuario reinició el sitio y se comprobó por HTTPS que una solicitud directa y una firma válida de prueba reciben HTTP 200, y una firma falsa recibe HTTP 403. La firma de esta comprobación se generó con el secreto privado del proyecto; todavía falta verificar las solicitudes que envíe realmente Netlify.
+El API de Alwaysdata ejecuta la revisión ca54efb, con 71 pruebas unitarias/HTTP aprobadas también en Node.js 24. Se verificaron tanto firmas de diagnóstico como las solicitudes reales de Netlify. El frontend devuelve salud y catálogo desde Aiven a través del proxy, y el API conserva el rechazo de firmas inválidas.
 
-## Origen final y pruebas pendientes
+## Comprobación del sitio publicado
 
-Cuando Netlify asigne la URL del proyecto:
+Se completaron las siguientes comprobaciones:
 
-1. Configurar `APP_URL` y `WEB_ORIGIN` del API con esa URL HTTPS exacta y reiniciar el sitio de Alwaysdata de forma controlada.
-2. Añadir ese origen a los orígenes JavaScript autorizados del cliente Google existente, sin ruta ni barra final.
-3. Comprobar desde el dominio Netlify salud, catálogo, rutas de React al recargar, login, cookie segura, dashboard, cierre de sesión y revocación.
-4. Comprobar la firma real que envía Netlify y la IP usada por el límite, sin registrar secretos, cookies ni tokens.
-5. Verificar Google en navegador, recuperación con un enlace al frontend final, reservas, pagos y reembolsos sandbox. Conservar Openpay sandbox.
+1. Salud de MySQL y catálogo paginado por HTTPS desde el dominio Netlify: HTTP 200, dos resultados al solicitar `limit=2` y total de tres cursos.
+2. Login del superadministrador remoto, cookie `__Host-eifm_session` con HttpOnly, Secure y Path=/, sesión y dashboard HTTP 200. Logout HTTP 200 y rechazo HTTP 401 al reutilizar la cookie revocada. La sesión de comprobación quedó cerrada.
+3. Dashboard sin sesión HTTP 401 y POST con origen ajeno HTTP 403. Configuración pública de Google limitada a enabled/clientId.
+4. Dos peticiones de preparación de Google con cabeceras de IP arbitrarias: Netlify sustituyó esas cabeceras y no creó contadores para las IP falsas. Se inspeccionaron únicamente los dos identificadores de prueba mediante la cuenta administrativa, sin imprimir IP reales, cookies ni tokens.
+5. Rutas de React al recargar devueltas como HTML. Revisión visual en navegador: tres cursos con precios y acentos, formulario de acceso y botón oficial «Continuar con Google» visibles.
+6. El usuario confirmó que guardó el origen final en Google Cloud. La configuración pública y el botón están comprobados; el acceso real con la cuenta de Google todavía debe confirmarse en el navegador del usuario.
+7. Plantilla de recuperación renderizada con transporte simulado y un token de ejemplo: el enlace apunta al frontend final. No se envió correo ni se modificó ninguna contraseña.
+8. Configuración de pagos entregada por Netlify en sandbox, sin clave privada. No se ejecutó ningún cargo o reembolso en esta etapa.
+9. HTML y recursos JS/CSS publicados revisados sin encontrar contraseñas ni claves privadas del entorno.
+
+Hubo un HTTP 502 transitorio inmediatamente después del reinicio; las comprobaciones siguientes del API directo y del proxy respondieron HTTP 200.
+
+La captura sin credenciales de la página de acceso se conservó en `.local/previews/netlify-login-connected.png`, fuera de Git.
+
+## Recorridos manuales pendientes
+
+Quedan por confirmar desde el navegador del usuario el acceso real con Google, la entrega y uso de un correo con el enlace final y los recorridos de reservas, pagos y reembolsos sandbox desde Netlify. Las pruebas automatizadas existentes de esos módulos siguen aprobadas; no sustituyen la interacción con los proveedores desde el nuevo origen.
+
+La base de Aiven es independiente de la local. La vinculación de Google que existía en MySQL local no se copió automáticamente: el superadministrador remoto debe entrar primero con su contraseña y vincular Google desde Mi cuenta si todavía no lo ha hecho.
 
 El frontend no se considera verificado únicamente porque termine la compilación. Los despliegues y el tráfico consumen la cuota gratuita de Netlify.
 
