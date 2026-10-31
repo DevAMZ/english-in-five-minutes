@@ -38,4 +38,6 @@ Planes gratuitos de Aiven y Alwaysdata confirmados por el usuario. Preparados en
 
 API preparado en Alwaysdata con acceso SSH cuya huella fue verificada, dependencias Linux y configuración privada sin credenciales administrativas. Conexión a Aiven y autenticación de Gmail correctas desde el alojamiento. Las 64 pruebas unitarias/HTTP pasaron en Node.js 24, y un diagnóstico HTTP interno comprobó el arranque de Moleculer y el catálogo. Pendientes la activación del sitio Node.js en el panel y la conexión con Netlify. Consulta [el estado de Alwaysdata](DESPLIEGUE_ALWAYSDATA.md).
 
+El usuario activó el sitio Node.js en Alwaysdata con `HOST=::`. El API público por HTTPS ya devuelve salud con MySQL conectado y catálogo paginado. También se verificaron login del superadministrador remoto, cookie segura, sesión, dashboard, logout, rechazo de la cookie revocada y de un origen ajeno. Faltan el frontend de Netlify, su configuración de origen y proxy, y los recorridos completos desde el navegador.
+
 No se da por completada una etapa porque su interfaz exista: se comprueba también su persistencia, permisos y manejo de errores.

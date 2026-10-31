@@ -1,6 +1,8 @@
-# API preparado en Alwaysdata
+# API publicado en Alwaysdata
 
-El alojamiento gratuito `englishinfiveminutes` ya contiene una copia del API y sus dependencias. El sitio público Node.js todavía no está activado; las comprobaciones HTTP se hicieron desde el propio servidor mediante un puerto temporal de loopback. Netlify sigue pendiente.
+El alojamiento gratuito `englishinfiveminutes` ya ejecuta el API públicamente por HTTPS. El usuario guardó la configuración del sitio Node.js y se verificaron la salud de MySQL, el catálogo y la sesión del superadministrador remoto por HTTP público. Netlify sigue pendiente.
+
+URL de comprobación: [salud del API](https://englishinfiveminutes.alwaysdata.net/api/health).
 
 ## Acceso y archivos
 
@@ -49,15 +51,29 @@ La configuración remota contiene el usuario MySQL limitado a `EXECUTE`, Gmail, 
 
 La instancia temporal se cerró al terminar. No quedó un proceso iniciado por SSH para simular un servicio permanente.
 
-## Activación pendiente del sitio
+## Sitio activado
 
-En **Web → Sites** hay que revisar el sitio existente y configurar el tipo **Node.js**, su dirección HTTPS y el comando de arranque:
+En **Web → Sites**, el sitio 1095314 quedó configurado como **Node.js**, con la dirección `englishinfiveminutes.alwaysdata.net`, Node.js 24, directorio `apps/eifm/current` y este comando:
 
 ```sh
 /bin/sh /home/englishinfiveminutes/apps/eifm/start-api.sh
 ```
 
-El script requiere la dirección y el puerto asignados por Alwaysdata mediante `HOST` y `PORT`; también admite `IP` como alternativa para la dirección. No hay que inventar un puerto ni usar los valores locales. El supervisor de sitios de Alwaysdata administrará el proceso.
+En Environment se configuró `HOST=::` para escuchar en IPv6. El panel asignó el puerto 8100 mediante `PORT`. El script también admite `IP` como alternativa para la dirección. El supervisor de sitios de Alwaysdata administra el proceso.
+
+Comprobaciones públicas realizadas:
+
+- `/api/health`: HTTP 200, `status=ok` y `database=connected`.
+- `/api/courses?limit=2`: HTTP 200, dos resultados y total de tres cursos.
+- Panel sin sesión: HTTP 401.
+- Inicio de sesión con el superadministrador recién creado en Aiven: HTTP 200 y cookie `__Host-eifm_session` con `HttpOnly`, `Secure` y `Path=/`.
+- Consulta de sesión y dashboard autenticado: HTTP 200.
+- Cierre de sesión: HTTP 200; reutilizar la cookie anterior devuelve HTTP 401 en el dashboard.
+- Configuración de Google: únicamente `enabled` y `clientId`, con la integración habilitada. Un POST con origen ajeno devuelve HTTP 403.
+
+Estas comprobaciones se hicieron con un cliente HTTP, sin imprimir contraseñas ni cookies. La sesión de comprobación quedó revocada. No prueban todavía las cookies desde el navegador de Netlify ni el acceso real con Google en ese origen.
+
+## Conexión con Netlify pendiente
 
 `APP_URL` y `WEB_ORIGIN` tienen provisionalmente la dirección de Alwaysdata para los diagnósticos de producción. Se sustituirán por la URL HTTPS real de Netlify antes de probar el acceso y los enlaces de recuperación desde el sitio final. Todavía faltan el proxy `/api`, la identificación fiable de IP detrás de los proxies, las cookies y los orígenes autorizados de Google en el entorno público.
 

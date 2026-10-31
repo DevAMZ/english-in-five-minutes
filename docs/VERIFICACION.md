@@ -203,3 +203,11 @@ Una instancia temporal de Moleculer en modo producción comprobó por HTTP inter
 El comando de arranque definitivo también se ejecutó con HOST de loopback y un puerto de prueba: el endpoint de salud confirmó MySQL conectado. La instancia se cerró mediante SIGTERM. Todavía falta configurar el supervisor del sitio con la dirección y el puerto asignados por Alwaysdata.
 
 Pendientes la activación del sitio Node.js en el panel, la URL final de Netlify, el proxy y los recorridos públicos de sesión, Google, recuperación y pagos. La conectividad SMTP autenticada no sustituye la prueba de entrega con el enlace final. Detalles en [el despliegue de Alwaysdata](DESPLIEGUE_ALWAYSDATA.md).
+
+## API público de Alwaysdata
+
+El usuario guardó el sitio 1095314 como Node.js 24, con el comando preparado y `HOST=::`. El API responde por HTTPS en `englishinfiveminutes.alwaysdata.net`. Salud: HTTP 200 con MySQL conectado; catálogo: HTTP 200, dos registros al pedir `limit=2` y total de tres cursos; dashboard sin sesión: HTTP 401.
+
+Recorrido con el superadministrador remoto por HTTPS: login HTTP 200, cookie `__Host-eifm_session` con HttpOnly, Secure y Path=/; sesión y dashboard HTTP 200; logout HTTP 200 y rechazo HTTP 401 al reutilizar la cookie revocada. La configuración de Google entregó exactamente enabled/clientId y un POST con origen ajeno fue rechazado con HTTP 403. No se imprimieron contraseñas ni cookies, y la sesión de comprobación quedó revocada.
+
+Continúan pendientes Netlify, los orígenes definitivos, la identificación fiable de IP detrás de los proxies y las pruebas desde el navegador del frontend, incluida la entrega de correos con enlaces finales, Google real y Openpay sandbox desde ese origen.
