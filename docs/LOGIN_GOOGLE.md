@@ -38,7 +38,7 @@ npm run dev
 
 Si `npm run dev` ya está ejecutándose, detén esa ejecución con Ctrl+C antes de iniciarla de nuevo. El API debe reiniciarse al cambiar `.env`. `google:check` revisa el formato y muestra el origen esperado; no autentica con Google ni demuestra que el cliente esté autorizado.
 
-Sin GOOGLE_CLIENT_ID, o si su formato es incorrecto, React no muestra el botón y el login habitual sigue funcionando. Las acciones de Google devuelven un error controlado. En la instalación personal ya se guardó el ID proporcionado por el usuario, se reinició el API y se comprobó que el botón oficial carga sin errores en la consola del navegador. Falta completar el acceso o la vinculación con la cuenta real; las pruebas automatizadas no usan cuentas personales ni credenciales de Google reales.
+Sin GOOGLE_CLIENT_ID, o si su formato es incorrecto, React no muestra el botón y el login habitual sigue funcionando. Las acciones de Google devuelven un error controlado. En la instalación personal ya se guardó el ID proporcionado por el usuario, se reinició el API y se comprobó que el botón oficial carga sin errores en la consola del navegador. Posteriormente, el usuario confirmó que vinculó su cuenta existente y pudo iniciar sesión con Google. Las pruebas automatizadas no usan cuentas personales ni credenciales de Google reales; la confirmación del usuario corresponde al recorrido manual en local.
 
 ## Reglas aprobadas
 
