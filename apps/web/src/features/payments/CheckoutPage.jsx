@@ -14,7 +14,8 @@ export default function CheckoutPage() {
     settings = useResource('/payments/config');
   const [ready, setReady] = useState(false),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState(null);
+    [error, setError] = useState(null),
+    [fieldErrors, setFieldErrors] = useState({});
   const provider = useRef(null),
     device = useRef(''),
     submitting = useRef(false),
@@ -42,6 +43,7 @@ export default function CheckoutPage() {
     event.preventDefault();
     if (submitting.current || !ready || !data || data.order_id) return;
     setError(null);
+    setFieldErrors({});
     const fields = new FormData(event.currentTarget);
     const card = {
       holder_name: fields.get('holder').trim(),
@@ -50,14 +52,23 @@ export default function CheckoutPage() {
       expiration_year: fields.get('year'),
       cvv2: fields.get('cvv'),
     };
-    if (
-      !provider.current.card.validateCardNumber(card.card_number) ||
-      !provider.current.card.validateExpiry(card.expiration_month, card.expiration_year) ||
-      !provider.current.card.validateCVC(card.cvv2, card.card_number)
-    ) {
-      setError(
-        new Error('Revisa el número de tarjeta, la fecha de vencimiento y el código de seguridad.'),
-      );
+    const invalidField = !provider.current.card.validateCardNumber(card.card_number)
+      ? {
+          name: 'number',
+          message: 'El número de tarjeta no es válido. Revisa que no falten ni sobren dígitos.',
+        }
+      : !provider.current.card.validateExpiry(card.expiration_month, card.expiration_year)
+        ? {
+            name: 'year',
+            message: 'Revisa el mes y el año: la fecha de vencimiento no es válida o ya pasó.',
+          }
+        : !provider.current.card.validateCVC(card.cvv2, card.card_number)
+          ? { name: 'cvv', message: 'El código de seguridad no es válido para esta tarjeta.' }
+          : null;
+    if (invalidField) {
+      setFieldErrors({ [invalidField.name]: invalidField.message });
+      setError(new Error('Revisa el campo marcado antes de continuar.'));
+      form.current.elements.namedItem(invalidField.name)?.focus();
       return;
     }
     submitting.current = true;
@@ -148,7 +159,15 @@ export default function CheckoutPage() {
                 habilite Openpay sandbox.
               </Notice>
             ) : (
-              <form ref={form} onSubmit={pay} autoComplete="off">
+              <form
+                ref={form}
+                onSubmit={pay}
+                autoComplete="off"
+                onChange={() => {
+                  setFieldErrors({});
+                  setError(null);
+                }}
+              >
                 <h2>
                   <CreditCard size={23} /> Datos de tu tarjeta
                 </h2>
@@ -165,6 +184,8 @@ export default function CheckoutPage() {
                   <Field
                     name="number"
                     label="Número de tarjeta de prueba"
+                    hint="Visa de prueba: 4111 1111 1111 1111 (16 dígitos)."
+                    error={fieldErrors.number}
                     required
                     inputMode="numeric"
                     pattern="[0-9 ]{13,23}"
@@ -186,6 +207,7 @@ export default function CheckoutPage() {
                     <Field
                       name="year"
                       label="Año"
+                      error={fieldErrors.year}
                       required
                       inputMode="numeric"
                       pattern="[0-9]{2}"
@@ -196,6 +218,7 @@ export default function CheckoutPage() {
                     <Field
                       name="cvv"
                       label="Código de seguridad"
+                      error={fieldErrors.cvv}
                       required
                       type="password"
                       inputMode="numeric"
