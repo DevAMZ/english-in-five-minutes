@@ -26,7 +26,7 @@ La opción elegida después para publicar el portafolio sin comprar dominio es G
 
 ## Cuarta etapa: experiencia y publicación
 
-Antes del despliegue se añadió el acceso con Google aprobado por el usuario: registro exclusivo de alumnos, vinculación explícita desde Mi cuenta con contraseña actual, bloqueo de cuentas desactivadas, nombres completos y establecimiento opcional de contraseña por recuperación. Migraciones 012–014 aplicadas, procedimientos verificados y SDK oficial integrado. Suite vigente: 56 pruebas unitarias/HTTP y 67 de integración. Interfaz revisada con Google simulado; falta el ID público del cliente y la autorización real en el navegador.
+Antes del despliegue se añadió el acceso con Google aprobado por el usuario: registro exclusivo de alumnos, vinculación explícita desde Mi cuenta con contraseña actual, bloqueo de cuentas desactivadas, nombres completos y establecimiento opcional de contraseña por recuperación. Migraciones 012–014 aplicadas, procedimientos verificados y SDK oficial integrado. Suite vigente: 56 pruebas unitarias/HTTP y 67 de integración. Interfaz revisada con Google simulado. El ID personal ya está configurado y el botón oficial carga sin errores; falta completar el acceso o la vinculación con una cuenta real.
 
 Rutas de aprendizaje y progreso, contenido adicional del sitio, indicadores de compras, pruebas de recorridos completos y despliegue. Conectar el repositorio remoto, Netlify para React y alojamiento para Moleculer/MySQL. Verificar SMTP desde el alojamiento del API, HTTPS, cookies, CORS y copias de seguridad. El correo real ya funciona en la instalación local; debe volver a comprobarse desde el entorno publicado.
 
