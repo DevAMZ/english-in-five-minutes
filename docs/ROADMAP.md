@@ -22,6 +22,8 @@ Las resoluciones de revisión y reembolsos totales sandbox ya están implementad
 
 Integración Resend añadida para recuperación de contraseña: API HTTPS, idempotencia, reintentos acotados y diagnóstico sin secretos. Suite actualizada: 45 pruebas unitarias/HTTP y 55 de integración. Recuperación completa verificada con MySQL real y proveedor simulado; activación y entrega real pendientes de la clave y el remitente personal o de prueba.
 
+La opción elegida después para publicar el portafolio sin comprar dominio es Gmail por SMTP. Incluye configuración cifrada, remitente coherente con la cuenta, diagnóstico de conexión sin mensajes y errores sanitizados. Suite vigente: 50 pruebas unitarias/HTTP y 56 de integración. El flujo de recuperación se verifica también con SMTP simulado y MySQL real. La cuenta y la contraseña de aplicación ya están configuradas; conexión, cifrado y autenticación reales comprobados. SMTP activo y backend reiniciado. Falta comprobar la llegada a la bandeja mediante una solicitud de recuperación. Resend sigue disponible de forma opcional.
+
 ## Cuarta etapa: experiencia y publicación
 
 Rutas de aprendizaje y progreso, contenido adicional del sitio, indicadores de compras, pruebas de recorridos completos y despliegue. Conectar el repositorio remoto, Netlify para React y alojamiento para Moleculer/MySQL. Configurar SMTP real, HTTPS y copias de seguridad.

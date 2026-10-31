@@ -21,6 +21,7 @@
     "db:seed": "npm run db:seed -w @eifm/api",
     "mail:inbox": "npm run mail:inbox -w @eifm/api",
     "mail:check": "npm run mail:check -w @eifm/api",
+    "mail:verify": "npm run mail:verify -w @eifm/api",
     "test": "npm test -w @eifm/api",
     "test:integration": "npm run test:integration -w @eifm/api",
     "format": "prettier --write .",

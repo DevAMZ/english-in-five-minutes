@@ -1,5 +1,7 @@
 # Correos con Resend
 
+**Alternativa opcional.** La opción elegida para el portafolio sin comprar dominio es [Gmail por SMTP](CORREO_GMAIL.md). Esta guía conserva las instrucciones para usar Resend si más adelante decides verificar un dominio propio.
+
 La recuperación de contraseña puede enviar sus mensajes mediante la API HTTPS de Resend. Se conserva la plantilla en español, su versión de texto, los acentos, el enlace con token de un solo uso, su vigencia de 20 minutos y la revocación de sesiones al cambiar la contraseña. Los datos de recuperación siguen pasando por los procedimientos almacenados existentes; esta integración no requiere migraciones SQL.
 
 ## 1. Elegir cómo empezar
@@ -47,7 +49,7 @@ MAIL_FROM="English in Five Minutes <hola@correo.tudominio.com>"
 RESEND_API_KEY=PEGA_AQUI_TU_CLAVE_DE_ENVIO
 ```
 
-Los valores de ejemplo no son claves válidas. En una instalación existente, el transporte local se conserva mientras falte la clave y la elección del nuevo remitente. Cambia las tres variables juntas cuando estés listo para activarlo. El API no sustituye un fallo de Resend por un archivo local silenciosamente.
+Los valores de ejemplo no son claves válidas. Para cambiar desde Gmail a Resend, configura las tres variables juntas y reinicia el API. No es necesario borrar las credenciales SMTP: el transporte seleccionado determina qué proveedor se utiliza. El API no sustituye un fallo de Resend por un archivo local silenciosamente.
 
 Reinicia el API después de guardar `.env`, y ejecuta desde la raíz:
 
@@ -69,7 +71,7 @@ Para comprobar el recorrido completo, abre `http://127.0.0.1:5173/recuperar-cont
 - Los errores permanentes, las credenciales rechazadas y las cuotas diarias/mensuales no se reintentan automáticamente. No se cambia el plan de Resend al alcanzar una cuota.
 - La respuesta pública de recuperación continúa siendo genérica para evitar revelar si el correo está registrado. Los errores del proveedor no exponen claves, destinatarios ni enlaces de recuperación.
 - Una respuesta aceptada por Resend no demuestra por sí sola que el mensaje llegó a la bandeja. Los eventos de entrega se revisan en su dashboard; no se añadió un webhook ni una cola durable de correos en esta etapa.
-- En producción se exige HTTPS para APP_URL y un remitente propio; `file` y el remitente de prueba `resend.dev` están bloqueados.
+- En producción, Resend exige HTTPS para APP_URL y un remitente de tu dominio verificado; `file` y el remitente de prueba `resend.dev` están bloqueados. Esta condición de dominio corresponde a Resend; Gmail utiliza la cuenta autenticada.
 
 `MAIL_TRANSPORT=file` queda disponible para las pruebas automatizadas sin envíos externos. `smtp` conserva compatibilidad opcional, pero no es necesario para usar Resend. El comando `mail:inbox` indica qué transporte está seleccionado para evitar confundir correos históricos con mensajes nuevos.
 

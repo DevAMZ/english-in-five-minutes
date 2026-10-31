@@ -129,3 +129,15 @@ El recorrido HTTP con MySQL real y Resend simulado completó registro, login, re
 Se preparó `RESEND_API_KEY` vacío en el `.env` local. Mientras faltan la clave y la elección del remitente personal o de prueba, la instalación conserva su transporte anterior. La conexión y entrega real con Resend quedan pendientes de esa configuración; las pruebas de esta etapa no enviaron correos externos.
 
 `npm run mail:check` valida la configuración local sin mostrar la clave ni enviar mensajes. La guía `CORREO_RESEND.md` explica cómo crear una clave de envío, probar con `onboarding@resend.dev` para el correo de la propia cuenta y verificar después un dominio propio.
+
+## Gmail sin dominio propio
+
+La opción elegida para el portafolio es Gmail por SMTP cifrado, con una contraseña de aplicación almacenada únicamente en el `.env` del backend. Resend conserva su integración como alternativa opcional. No hubo cambios en las migraciones ni en los procedimientos de recuperación.
+
+Suite vigente: **50 pruebas unitarias y HTTP + 56 de integración = 106**. Se verificaron configuración de Gmail, remitente derivado de la cuenta, contraseña con espacios de agrupación, TLS/STARTTLS, errores sanitizados y ausencia de reenvíos automáticos tras resultados inciertos. La comprobación `mail:verify` se probó con un servidor SMTP en loopback: autenticación correcta y rechazo de credenciales, sin enviar mensajes.
+
+El recorrido HTTP con MySQL temporal y SMTP simulado completó registro, login, correo HTML/texto UTF-8 con acentos, recuperación con token almacenado como hash, revocación de sesiones, acceso con la contraseña nueva y rechazo del enlace reutilizado. Las direcciones inexistentes no generaron mensajes y los rechazos SMTP conservaron la respuesta pública genérica. Se aislaron los contadores de las pruebas HTTP entre proveedores para respetar los límites reales de recuperación del producto. Todas las pruebas pasan; las bases y cuentas temporales se eliminaron al finalizar.
+
+La conexión real a Gmail, el cifrado y la autenticación con las credenciales guardadas por el usuario se comprobaron satisfactoriamente, sin enviar mensajes. Se activó `MAIL_TRANSPORT=smtp` en el `.env` local y se reinició el backend; el API respondió HTTP 200. La llegada efectiva de un mensaje a la bandeja queda pendiente de solicitar la recuperación desde la aplicación. No se afirma entrega basándose solo en la autenticación SMTP.
+
+Compilación de React correcta. La guía [Gmail y Netlify](CORREO_GMAIL.md) detalla la configuración local, los secretos del backend y APP_URL/WEB_ORIGIN al publicar. El despliegue todavía requiere alojamiento para Moleculer y MySQL y comprobar SMTP saliente en ese alojamiento.

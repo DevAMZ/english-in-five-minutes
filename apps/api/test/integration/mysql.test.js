@@ -12,6 +12,7 @@ import { hash, newToken } from '../../src/lib/security.js';
 import { createBroker } from '../../src/broker.js';
 import { createDatabasePool } from '../../src/repositories/pool.js';
 import { createResendClient } from '../../src/lib/resend.js';
+import { startSmtpServer, decodeQuotedPrintable } from '../support/smtp-server.js';
 
 // Nunca usa DB_NAME para crear o borrar una base. Cada ejecución crea un nombre propio.
 const suffix = randomBytes(6).toString('hex'),
@@ -438,117 +439,149 @@ test('HTTP y MySQL: registro, login, perfil, logout y recuperación completa', a
   }
 });
 
-test('HTTP, MySQL y Resend simulado: recuperación completa, revocación de sesiones y errores privados', async () => {
-  const previous = {
-    transport: process.env.MAIL_TRANSPORT,
-    key: process.env.RESEND_API_KEY,
-    from: process.env.MAIL_FROM,
-  };
-  process.env.MAIL_TRANSPORT = 'resend';
-  process.env.RESEND_API_KEY = 're_integration_fake_key';
-  process.env.MAIL_FROM = 'English in Five Minutes <hola@example.com>';
-  const broker = createBroker({ logger: false });
-  const db = broker.getLocalService('db');
-  await db.pool.end();
-  db.pool = createDatabasePool(runtimeConfig);
-  broker.getLocalService('gateway').settings.port = 0;
-  const mail = broker.getLocalService('mailer');
-  let payload,
-    sends = 0,
-    accepted = true;
-  mail.resend = createResendClient(mail.mail, {
-    fetcher: async (url, options) => {
-      sends++;
-      assert.equal(url, 'https://api.resend.com/emails');
-      assert.equal(options.headers.Authorization, 'Bearer re_integration_fake_key');
-      payload = JSON.parse(options.body);
-      const token = payload.text.match(/restablecer-contrasena#([a-f0-9]{64})/)?.[1];
-      assert.ok(token);
-      assert.equal(options.headers['Idempotency-Key'], `password-reset/${hash(token)}`);
-      return {
-        ok: accepted,
-        status: accepted ? 200 : 403,
-        headers: { get: () => null },
-        json: async () =>
-          accepted
-            ? { id: 'resend-integration-message' }
-            : {
-                name: 'validation_error',
-                message: `Privado ${token} ${process.env.RESEND_API_KEY}`,
-              },
-      };
-    },
-    wait: async () => {},
-  });
-  try {
-    await broker.start();
-    const base = `http://127.0.0.1:${broker.getLocalService('gateway').server.address().port}/api`;
-    const request = async (route, body, cookie) => {
-      const response = await fetch(`${base}${route}`, {
-        method: body ? 'POST' : 'GET',
-        headers: {
-          Origin: config.origin,
-          ...(body ? { 'Content-Type': 'application/json' } : {}),
-          ...(cookie ? { Cookie: cookie } : {}),
-        },
-        ...(body ? { body: JSON.stringify(body) } : {}),
-      });
-      return {
-        status: response.status,
-        data: await response.json(),
-        cookie: response.headers.get('set-cookie')?.split(';')[0],
-      };
-    };
-    const email = `resend-${suffix}@example.invalid`,
-      password = 'Contraseña Resend segura 123';
-    await request('/auth/signup', {
-      firstName: 'María José',
-      lastName: 'Pérez',
-      email,
-      password,
-      confirmPassword: password,
-    });
-    const login = await request('/auth/login', { email, password });
-    assert.equal(login.status, 200);
-    const forgot = await request('/auth/forgot-password', { email });
-    assert.equal(forgot.status, 200);
-    assert.equal(sends, 1);
-    assert.deepEqual(payload.to, [email]);
-    assert.match(payload.text, /María José/);
-    const token = payload.text.match(/restablecer-contrasena#([a-f0-9]{64})/)[1];
-    const [[stored]] = await admin.execute(
-      'SELECT token_hash FROM password_resets WHERE token_hash = ?',
-      [hash(token)],
+for (const provider of ['resend', 'smtp'])
+  test(`HTTP, MySQL y ${provider} simulado: recuperación completa, revocación de sesiones y errores privados`, async () => {
+    // Cada proveedor tiene su propio escenario HTTP en la base temporal. Conserva los
+    // límites reales del producto y evita sumar peticiones de escenarios anteriores.
+    await admin.execute(
+      'DELETE FROM request_limits WHERE scope_hash IN (?, ?, ?)',
+      ['signup', 'forgot', 'reset'].map((action) => hash(`${action}:127.0.0.1`)),
     );
-    assert.equal(stored.token_hash, hash(token));
-    assert.notEqual(stored.token_hash, token);
-    const changed = 'Contraseña nueva por Resend 456';
-    const reset = { token, password: changed, confirmPassword: changed };
-    assert.equal((await request('/auth/reset-password', reset)).status, 200);
-    assert.equal((await request('/auth/me', null, login.cookie)).data.user, null);
-    assert.equal((await request('/auth/reset-password', reset)).status, 400);
-    assert.equal((await request('/auth/login', { email, password: changed })).status, 200);
-    const missing = await request('/auth/forgot-password', {
-      email: `unknown-${suffix}@example.invalid`,
-    });
-    assert.deepEqual(missing.data, forgot.data);
-    assert.equal(sends, 1);
-    accepted = false;
-    const failed = await request('/auth/forgot-password', { email });
-    assert.equal(failed.status, 200);
-    assert.deepEqual(failed.data, forgot.data);
-    assert.equal(sends, 2);
-    assert.ok(!JSON.stringify(failed.data).includes(process.env.RESEND_API_KEY));
-    assert.ok(!JSON.stringify(failed.data).includes('Privado'));
-  } finally {
-    await broker.stop();
-    for (const [key, value] of [
-      ['MAIL_TRANSPORT', previous.transport],
-      ['RESEND_API_KEY', previous.key],
-      ['MAIL_FROM', previous.from],
-    ]) {
-      if (value === undefined) delete process.env[key];
-      else process.env[key] = value;
+    const previous = Object.fromEntries(
+      [
+        'MAIL_TRANSPORT',
+        'RESEND_API_KEY',
+        'MAIL_FROM',
+        'SMTP_HOST',
+        'SMTP_PORT',
+        'SMTP_SECURE',
+        'SMTP_USER',
+        'SMTP_PASSWORD',
+      ].map((key) => [key, process.env[key]]),
+    );
+    const smtp = provider === 'smtp' ? await startSmtpServer() : null;
+    process.env.MAIL_TRANSPORT = provider;
+    process.env.RESEND_API_KEY = 're_integration_fake_key';
+    process.env.MAIL_FROM = 'English in Five Minutes <hola@example.com>';
+    if (smtp)
+      Object.assign(process.env, {
+        MAIL_FROM: '',
+        SMTP_HOST: '127.0.0.1',
+        SMTP_PORT: String(smtp.port),
+        SMTP_SECURE: 'false',
+        SMTP_USER: 'sender@example.invalid',
+        SMTP_PASSWORD: 'test-password',
+      });
+    const broker = createBroker({ logger: false });
+    const db = broker.getLocalService('db');
+    await db.pool.end();
+    db.pool = createDatabasePool(runtimeConfig);
+    broker.getLocalService('gateway').settings.port = 0;
+    const mail = broker.getLocalService('mailer');
+    let payload,
+      sends = 0,
+      accepted = true;
+    if (!smtp)
+      mail.resend = createResendClient(mail.mail, {
+        fetcher: async (url, options) => {
+          sends++;
+          assert.equal(url, 'https://api.resend.com/emails');
+          assert.equal(options.headers.Authorization, 'Bearer re_integration_fake_key');
+          payload = JSON.parse(options.body);
+          const token = payload.text.match(/restablecer-contrasena#([a-f0-9]{64})/)?.[1];
+          assert.ok(token);
+          assert.equal(options.headers['Idempotency-Key'], `password-reset/${hash(token)}`);
+          return {
+            ok: accepted,
+            status: accepted ? 200 : 403,
+            headers: { get: () => null },
+            json: async () =>
+              accepted
+                ? { id: 'resend-integration-message' }
+                : {
+                    name: 'validation_error',
+                    message: `Privado ${token} ${process.env.RESEND_API_KEY}`,
+                  },
+          };
+        },
+        wait: async () => {},
+      });
+    try {
+      await broker.start();
+      const base = `http://127.0.0.1:${broker.getLocalService('gateway').server.address().port}/api`;
+      const request = async (route, body, cookie) => {
+        const response = await fetch(`${base}${route}`, {
+          method: body ? 'POST' : 'GET',
+          headers: {
+            Origin: config.origin,
+            ...(body ? { 'Content-Type': 'application/json' } : {}),
+            ...(cookie ? { Cookie: cookie } : {}),
+          },
+          ...(body ? { body: JSON.stringify(body) } : {}),
+        });
+        return {
+          status: response.status,
+          data: await response.json(),
+          cookie: response.headers.get('set-cookie')?.split(';')[0],
+        };
+      };
+      const email = `${provider}-${suffix}@example.invalid`,
+        password = 'Contraseña de correo segura 123';
+      await request('/auth/signup', {
+        firstName: 'María José',
+        lastName: 'Pérez',
+        email,
+        password,
+        confirmPassword: password,
+      });
+      const login = await request('/auth/login', { email, password });
+      assert.equal(login.status, 200);
+      const forgot = await request('/auth/forgot-password', { email });
+      assert.equal(forgot.status, 200);
+      assert.equal(smtp ? smtp.attempts : sends, 1);
+      if (smtp) {
+        const message = smtp.messages[0];
+        assert.equal(message.from, 'sender@example.invalid');
+        assert.match(message.raw, /Content-Type: text\/plain; charset=utf-8/i);
+        assert.match(message.raw, /Content-Type: text\/html; charset=utf-8/i);
+        payload = { to: [message.to], text: decodeQuotedPrintable(message.raw) };
+        assert.match(payload.text, /20 minutos/);
+      }
+      assert.deepEqual(payload.to, [email]);
+      assert.match(payload.text, /María José/);
+      const token = payload.text.match(/restablecer-contrasena#([a-f0-9]{64})/)[1];
+      const [[stored]] = await admin.execute(
+        'SELECT token_hash FROM password_resets WHERE token_hash = ?',
+        [hash(token)],
+      );
+      assert.equal(stored.token_hash, hash(token));
+      assert.notEqual(stored.token_hash, token);
+      const changed = 'Contraseña nueva por correo 456';
+      const reset = { token, password: changed, confirmPassword: changed };
+      assert.equal((await request('/auth/reset-password', reset)).status, 200);
+      assert.equal((await request('/auth/me', null, login.cookie)).data.user, null);
+      assert.equal((await request('/auth/reset-password', reset)).status, 400);
+      assert.equal((await request('/auth/login', { email, password: changed })).status, 200);
+      const missing = await request('/auth/forgot-password', {
+        email: `unknown-${provider}-${suffix}@example.invalid`,
+      });
+      assert.deepEqual(missing.data, forgot.data);
+      assert.equal(smtp ? smtp.attempts : sends, 1);
+      accepted = false;
+      if (smtp) smtp.rejectMessages = true;
+      const failed = await request('/auth/forgot-password', { email });
+      assert.equal(failed.status, 200);
+      assert.deepEqual(failed.data, forgot.data);
+      assert.equal(smtp ? smtp.attempts : sends, 2);
+      assert.ok(!JSON.stringify(failed.data).includes(process.env.RESEND_API_KEY));
+      assert.ok(!JSON.stringify(failed.data).includes('Privado'));
+      assert.ok(!JSON.stringify(failed.data).includes('test-password'));
+    } finally {
+      await broker.stop();
+      await smtp?.close();
+      for (const [key, value] of Object.entries(previous)) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
     }
-  }
-});
+  });

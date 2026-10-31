@@ -53,17 +53,21 @@ Si la cuenta `eifm_app` ya existía con otra contraseña, `db:setup` no cambia s
 
 Las migraciones ya aplicadas no se editan: se añade una migración nueva para el siguiente cambio. Si una migración falla antes de registrarse, revisa el error y los objetos parcialmente creados antes de volver a aplicarla; MySQL no revierte todo el DDL mediante una transacción.
 
-## 3. Correo con Resend
+## 3. Correo con Gmail
 
-La configuración recomendada para el correo ahora es Resend:
+Para este portafolio se utiliza una cuenta Gmail y una contraseña de aplicación de Google, sin comprar dominio:
 
 ```dotenv
-MAIL_TRANSPORT=resend
-MAIL_FROM="English in Five Minutes <onboarding@resend.dev>"
-RESEND_API_KEY=PEGA_AQUI_TU_CLAVE_DE_ENVIO
+MAIL_TRANSPORT=smtp
+MAIL_FROM=
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=tu.cuenta@gmail.com
+SMTP_PASSWORD="PEGA_AQUI_LA_CONTRASEÑA_DE_APLICACION"
 ```
 
-Usa una clave propia del proyecto con permiso de envío. El remitente de prueba entrega únicamente al correo de tu cuenta de Resend; para otros alumnos configura un dominio personal verificado. Consulta [la guía completa de Resend y dominios](CORREO_RESEND.md), ejecuta `npm run mail:check` y reinicia el API después de guardar `.env`.
+Activa la verificación en dos pasos y genera una [contraseña de aplicación](https://myaccount.google.com/apppasswords); no uses la contraseña habitual de la cuenta. El remitente se calcula a partir de SMTP_USER si MAIL_FROM está vacío. Consulta [la guía completa de Gmail](CORREO_GMAIL.md), ejecuta `npm run mail:check` y `npm run mail:verify`, y reinicia el API después de guardar `.env`. El segundo comando verifica conexión y autenticación sin enviar mensajes. Resend permanece como [alternativa opcional](CORREO_RESEND.md).
 
 ### Buzón local solo para pruebas sin envíos externos
 
@@ -91,6 +95,7 @@ Configura el API:
 
 ```dotenv
 MAIL_TRANSPORT=smtp
+MAIL_FROM="English in Five Minutes <hola@english.local>"
 SMTP_HOST=127.0.0.1
 SMTP_PORT=1025
 SMTP_SECURE=false
@@ -102,9 +107,9 @@ Reinicia el API después de cambiar `.env`. Visita `http://127.0.0.1:8025` para 
 
 ## 5. Correo para producción
 
-Para entregar mensajes a los alumnos se utiliza Resend mediante su API y un remitente de un dominio propio verificado. SMTP queda como alternativa opcional. El remitente `onboarding@resend.dev` se utiliza exclusivamente en desarrollo.
+Para el portafolio con pocos envíos puede mantenerse Gmail. El backend debe estar en un alojamiento que permita SMTP saliente. Netlify puede alojar React en su dirección gratuita; APP_URL y WEB_ORIGIN deben coincidir con la URL pública HTTPS. Las credenciales SMTP se guardan exclusivamente en el backend.
 
-Al publicar se configurarán el dominio remitente, SPF, DKIM, DMARC y RESEND_API_KEY. No se deshabilita la validación de certificados TLS. `MAIL_TRANSPORT=file` y el remitente de prueba de Resend están bloqueados en producción.
+Gmail tiene cuotas y posibles bloqueos de seguridad: no se ofrece como solución para envíos de gran volumen. No se deshabilita la validación de certificados TLS. `MAIL_TRANSPORT=file` y el remitente de prueba de Resend están bloqueados en producción. Si más adelante eliges Resend, entonces se configurará su dominio verificado y la clave correspondiente.
 
 ## Errores habituales
 

@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { createHash } from 'node:crypto';
 import { mailSettings, assertMailReady } from '../lib/mail-settings.js';
 import { createResendClient } from '../lib/resend.js';
+import { smtpOptions, sendSmtpMessage } from '../lib/smtp.js';
 
 const escape = (value) =>
   value.replace(
@@ -40,7 +41,16 @@ export default {
             throw error;
           }
         } else if (this.mail.transport === 'smtp') {
-          await this.transport.sendMail(message);
+          try {
+            const result = await sendSmtpMessage(this.transport, message);
+            this.logger.info('El servidor SMTP aceptó el correo de recuperación.');
+            return result;
+          } catch (error) {
+            this.logger.error('No se pudo confirmar el envío del correo por SMTP.', {
+              type: error.type,
+            });
+            throw error;
+          }
         } else {
           if (config.production)
             throw new Error('El transporte de archivos solo está disponible en desarrollo.');
@@ -67,17 +77,7 @@ export default {
     }
     this.transport = nodemailer.createTransport(
       this.mail.transport === 'smtp'
-        ? {
-            host: process.env.SMTP_HOST,
-            port: Number(process.env.SMTP_PORT || 587),
-            secure: process.env.SMTP_SECURE === 'true',
-            requireTLS: config.production && process.env.SMTP_SECURE !== 'true',
-            connectionTimeout: 10000,
-            socketTimeout: 10000,
-            ...(process.env.SMTP_USER
-              ? { auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } }
-              : {}),
-          }
+        ? smtpOptions(this.mail, { production: config.production })
         : { streamTransport: true, buffer: true, newline: 'unix' },
     );
   },

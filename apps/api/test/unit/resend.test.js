@@ -143,7 +143,7 @@ test('Las respuestas incompletas agotan como máximo tres solicitudes', async ()
 });
 
 test('La configuración detecta errores sin utilizar el buzón local como alternativa silenciosa', async () => {
-  assert.equal(mailSettings({}).transport, 'resend');
+  assert.equal(mailSettings({}).transport, 'smtp');
   assert.throws(() => mailSettings({ MAIL_TRANSPORT: 'resned' }));
   assert.throws(() =>
     assertMailReady({ ...settings, from: 'Hola <hola@example.com>\r\nBcc: otra@example.com' }),
