@@ -30,4 +30,6 @@ Antes del despliegue se añadió el acceso con Google aprobado por el usuario: r
 
 Rutas de aprendizaje y progreso, contenido adicional del sitio, indicadores de compras, pruebas de recorridos completos y despliegue. Conectar el repositorio remoto, Netlify para React y alojamiento para Moleculer/MySQL. Verificar SMTP desde el alojamiento del API, HTTPS, cookies, CORS y copias de seguridad. El correo real ya funciona en la instalación local; debe volver a comprobarse desde el entorno publicado.
 
+Corregido el límite de preparación de Google: las recargas reutilizan el desafío vigente del navegador sin gastar intentos adicionales ni renovar su vencimiento. La emisión nueva, el acceso, la vinculación y la comprobación de contraseña mantienen sus controles. Migración 015 aplicada. Suite vigente: 56 pruebas unitarias/HTTP y 69 de integración. Se comprobó que la configuración pública solo entregue enabled/clientId y que ese identificador por sí solo no permita iniciar sesión.
+
 No se da por completada una etapa porque su interfaz exista: se comprueba también su persistencia, permisos y manejo de errores.

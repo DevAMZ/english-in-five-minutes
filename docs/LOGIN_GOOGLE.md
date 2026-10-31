@@ -28,6 +28,8 @@ El ejemplo no es un cliente real. No pegues contraseñas, claves SMTP o secretos
 
 El backend publica este identificador público en `/api/auth/google/config`, y React utiliza ese valor. Por eso no es necesario duplicarlo en un `.env` del frontend y se evita configurar dos audiencias diferentes por error. El ID no es una credencial privada; el resto del `.env` sí contiene secretos y permanece excluido de Git.
 
+Ese endpoint devuelve exclusivamente `enabled` y `clientId`. No devuelve el archivo `.env`, secretos de Google, llaves privadas, contraseñas SMTP ni credenciales de MySQL. OAuth define el identificador de cliente como público y prohíbe utilizarlo por sí solo como autenticación. Ocultarlo en el JavaScript o cambiarlo de endpoint no lo convierte en secreto: el navegador debe enviarlo a Google. Se comprueba la credencial firmada, el nonce y la cookie del navegador antes de crear una sesión. Referencia: [OAuth 2.0, sección 2.2](https://www.rfc-editor.org/rfc/rfc6749#section-2.2).
+
 Desde la raíz del proyecto:
 
 ```powershell
@@ -57,15 +59,16 @@ Sin GOOGLE_CLIENT_ID, o si su formato es incorrecto, React no muestra el botón 
 
 El servidor genera un desafío de cinco minutos. Guarda únicamente hashes del nonce y de una cookie HttpOnly que liga el intento al navegador. El propósito distingue acceso de vinculación; esta última también queda ligada al usuario, a la sesión y al hash de contraseña confirmado. El gateway exige el origen permitido en los POST. No se aceptan correos, roles ni identificadores de usuario enviados por React como prueba de identidad.
 
-La credencial de Google permanece solo en memoria mientras se completa un nombre faltante. El desafío todavía no está consumido durante ese formulario. Se consume una sola vez cuando la transacción termina con un acceso o una vinculación correctos. Expira a los cinco minutos aunque el ID token dure más. Una página abierta durante más tiempo debe preparar otro intento. Abrir otro intento en el mismo navegador reemplaza la cookie temporal; un intento anterior puede requerir reiniciarse.
+La credencial de Google permanece solo en memoria mientras se completa un nombre faltante. El desafío todavía no está consumido durante ese formulario. Se consume una sola vez cuando la transacción termina con un acceso o una vinculación correctos. Expira a los cinco minutos aunque el ID token dure más. Una página abierta durante más tiempo debe preparar otro intento. Al recargar login o cambiar a registro se recupera el mismo desafío de acceso si sigue vigente y sin consumir; no se renueva su fecha ni la cookie. Para ese acceso el nonce se deriva de la cookie HttpOnly aleatoria mediante SHA-256 con un prefijo específico, y en MySQL siguen guardándose solo hashes. La vinculación siempre requiere una confirmación nueva de contraseña; no se reutiliza mediante este mecanismo.
 
-Las sesiones propias conservan ocho horas de vigencia y cookies HttpOnly. No se guardan tokens de Google en localStorage ni se mantienen refresh tokens. Se limitan a cinco solicitudes por IP y ventana de quince minutos para cada operación de desafío, acceso y vinculación; la comprobación de contraseña utiliza además los límites de fallos ya existentes.
+Las sesiones propias conservan ocho horas de vigencia y cookies HttpOnly. No se guardan tokens de Google en localStorage ni se mantienen refresh tokens. Se limitan a cinco emisiones nuevas de desafío por IP y ventana de quince minutos; recuperar uno vigente no consume otra emisión. La verificación de acceso y la vinculación conservan sus propios límites de cinco solicitudes por IP cada quince minutos; la comprobación de contraseña utiliza además los límites de fallos existentes. React comparte una petición de preparación mientras está en curso y permite recibir su cookie aunque se desmonte el componente, evitando intentos duplicados o desafíos sin cookie por navegación.
 
 Migraciones nuevas:
 
 - `012_google_schema.sql`: identidad de Google, desafíos y contraseña nullable para cuentas que nacen con Google. Identificadores internos INT; `sub` VARCHAR con comparación binaria.
 - `013_google_procedures.sql`: emisión/consulta de desafíos, estado de cuenta, acceso, vinculación y estado del método de acceso.
 - `014_google_challenge_lock_order.sql`: completa la limpieza acotada antes de bloquear usuarios para conservar un orden de bloqueos consistente.
+- `015_google_challenge_remaining_time.sql`: devuelve la vigencia restante del desafío para recuperarlo sin extender su vencimiento.
 
 Todas las operaciones de la aplicación se realizan mediante procedimientos parametrizados y la cuenta de ejecución conserva permiso EXECUTE. La creación de usuario, la identidad, la sesión y el consumo del desafío se confirman en una transacción. Un bloqueo por identidad y las claves únicas impiden duplicar cuentas en accesos simultáneos. La limpieza de desafíos elimina como máximo 100 registros vencidos por emisión.
 

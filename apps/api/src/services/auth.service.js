@@ -20,6 +20,7 @@ import {
   requireRole,
   googleBrowserToken,
   setGoogleBrowserCookie,
+  googleLoginNonce,
 } from '../lib/security.js';
 import { fail } from '../lib/errors.js';
 import { config } from '../config.js';
@@ -34,6 +35,7 @@ export default {
     googleConfiguration: {
       handler() {
         const enabled = googleClientIdPattern.test(config.googleClientId);
+        // Google necesita este identificador público. No devolver secretos ni process.env.
         return { enabled, clientId: enabled ? config.googleClientId : null };
       },
     },
@@ -48,6 +50,30 @@ export default {
       async handler(ctx) {
         this.requireGoogle();
         const data = validate(googleChallengeSchema, ctx.params);
+        if (data.purpose === 'login') {
+          if (ctx.meta.user)
+            throw fail(
+              'Para asociar Google a tu cuenta, utiliza la sección de Mi cuenta.',
+              409,
+              'GOOGLE_LINK_REQUIRED',
+            );
+          let existingBrowser;
+          try {
+            existingBrowser = googleBrowserToken(ctx);
+          } catch (error) {
+            if (error.type !== 'GOOGLE_CHALLENGE_INVALID') throw error;
+          }
+          if (existingBrowser) {
+            const nonce = googleLoginNonce(existingBrowser);
+            const challenge = first(
+              await call(ctx, 'sp_google_challenge_get', [hash(nonce), hash(existingBrowser)]),
+            );
+            if (challenge?.purpose === 'login')
+              return { nonce, expiresIn: challenge.expires_in, clientId: config.googleClientId };
+          }
+        }
+        // Solo una emisión nueva consume cuota. Mostrar de nuevo el botón utiliza
+        // el desafío vigente; las verificaciones de acceso mantienen su propio límite.
         await this.requestLimit(ctx, 'google-challenge', 5, 900);
         let userId = null,
           verifiedHash = null,
@@ -85,15 +111,9 @@ export default {
           userId = user.id;
           verifiedHash = current.password_hash;
           session = hash(sessionToken(ctx));
-        } else if (ctx.meta.user) {
-          throw fail(
-            'Para asociar Google a tu cuenta, utiliza la sección de Mi cuenta.',
-            409,
-            'GOOGLE_LINK_REQUIRED',
-          );
         }
-        const nonce = newToken(),
-          browser = newToken();
+        const browser = newToken(),
+          nonce = data.purpose === 'login' ? googleLoginNonce(browser) : newToken();
         await call(ctx, 'sp_google_challenge_start', [
           hash(nonce),
           hash(browser),

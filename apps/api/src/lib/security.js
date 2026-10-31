@@ -6,6 +6,9 @@ import { fail } from './errors.js';
 export const hash = (value) => createHash('sha256').update(value).digest('hex');
 export const newToken = () => randomBytes(32).toString('hex');
 const googleCookieName = () => (config.production ? '__Host-eifm_google' : 'eifm_google');
+// Permite recuperar el mismo nonce desde la cookie HttpOnly aleatoria, sin
+// persistirlo en claro ni renovar la vigencia del desafío al recargar la página.
+export const googleLoginNonce = (browser) => hash(`google-login:${browser}`);
 export function googleBrowserToken(ctx) {
   const token = parse(ctx.meta.cookie || '')[googleCookieName()] || '';
   if (!/^[a-f0-9]{64}$/.test(token))

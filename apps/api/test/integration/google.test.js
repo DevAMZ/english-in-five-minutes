@@ -127,6 +127,7 @@ test('HTTP y Google: registro sin contraseña, alumno, cookie de sesión y acces
     client = browser();
   const settings = await client.request('/auth/google/config');
   assert.equal(settings.data.clientId, testGoogleClientId);
+  assert.deepEqual(Object.keys(settings.data).sort(), ['clientId', 'enabled']);
   const signed = await client.google();
   assert.equal(signed.status, 200);
   assert.equal(signed.data.user.role, 'student');
@@ -154,6 +155,62 @@ test('HTTP y Google: registro sin contraseña, alumno, cookie de sesión y acces
     (await browser().request('/auth/login', { email: 'google@example.invalid', password })).status,
     401,
   );
+});
+
+test('Recargar el botón reutiliza el desafío del navegador sin gastar intentos ni extender su vencimiento', async (t) => {
+  const browser = await start(t),
+    client = browser();
+  const nonce = await client.challenge();
+  const binding = client.cookies.get('eifm_google');
+  // Se acerca el vencimiento para demostrar que las recargas no lo reinician.
+  await admin.execute(
+    'UPDATE google_challenges SET expires_at = UTC_TIMESTAMP() + INTERVAL 60 SECOND WHERE nonce_hash = ?',
+    [hash(nonce)],
+  );
+  for (let index = 0; index < 12; index++) {
+    const response = await client.request('/auth/google/challenge', { purpose: 'login' });
+    assert.equal(response.status, 200);
+    assert.equal(response.data.nonce, nonce);
+    assert.ok(response.data.expiresIn > 0 && response.data.expiresIn <= 60);
+    assert.equal(response.headers.getSetCookie().length, 0);
+    assert.equal(client.cookies.get('eifm_google'), binding);
+  }
+  const [[counter]] = await admin.execute('SELECT hits FROM request_limits WHERE scope_hash = ?', [
+    hash('google-challenge:127.0.0.1'),
+  ]);
+  assert.equal(counter.hits, 1);
+  const credential = tokens.issue({
+    sub: 'reload-google',
+    email: 'reload-google@example.invalid',
+    nonce,
+  });
+  assert.equal((await client.request('/auth/google/login', { credential })).status, 200);
+  const captured = browser();
+  captured.cookies.set('eifm_google', binding);
+  assert.equal(
+    (await captured.request('/auth/google/login', { credential })).data.type,
+    'GOOGLE_CHALLENGE_INVALID',
+  );
+  await admin.execute(
+    'UPDATE google_challenges SET expires_at = UTC_TIMESTAMP() - INTERVAL 1 SECOND WHERE nonce_hash = ?',
+    [hash(nonce)],
+  );
+  const fresh = await captured.challenge();
+  assert.notEqual(fresh, nonce);
+  assert.notEqual(captured.cookies.get('eifm_google'), binding);
+});
+
+test('El clientId público no permite autenticarse y la configuración no expone secretos del servidor', async (t) => {
+  const browser = await start(t),
+    client = browser();
+  const configuration = await client.request('/auth/google/config');
+  assert.deepEqual(configuration.data, { enabled: true, clientId: testGoogleClientId });
+  await client.challenge();
+  const response = await client.request('/auth/google/login', { credential: testGoogleClientId });
+  assert.ok([400, 422].includes(response.status));
+  assert.equal((await client.request('/auth/me')).data.user, null);
+  assert.equal(JSON.stringify(configuration.data).includes('client_secret'), false);
+  assert.equal(JSON.stringify(configuration.data).includes('SMTP_PASSWORD'), false);
 });
 
 test('HTTP: un correo existente no se fusiona; el superadministrador vincula con contraseña sin perder sus permisos', async (t) => {

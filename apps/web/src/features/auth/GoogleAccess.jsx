@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button, Field, Notice } from '../../components/ui';
 import { api } from '../../services/api';
+import { prepareGoogleLogin } from '../../services/google-login';
 
 let googleScript;
 function loadGoogle() {
@@ -97,11 +98,7 @@ export function GoogleLogin({ onSuccess, onBusy, disabled = false }) {
     setCredential('');
     setChallenge(null);
     try {
-      const challenge = await api('/auth/google/challenge', {
-        method: 'POST',
-        body: { purpose: 'login' },
-        signal,
-      });
+      const challenge = await prepareGoogleLogin();
       if (!signal?.aborted) setChallenge(challenge);
     } finally {
       running.current = false;
