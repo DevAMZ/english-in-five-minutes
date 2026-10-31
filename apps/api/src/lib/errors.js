@@ -24,6 +24,14 @@ export function databaseError(error) {
     ],
     ALREADY_ENROLLED: [409, 'Ya tienes una inscripción confirmada para este horario.'],
     RESERVATION_NOT_ACTIVE: [409, 'El apartado venció o ya no está disponible para cancelarse.'],
+    PAYMENT_RESERVATION_EXPIRED: [
+      409,
+      'El apartado venció. Reserva un lugar nuevamente antes de pagar.',
+    ],
+    PAYMENT_ID_MISMATCH: [
+      409,
+      'El identificador del cargo no coincide. Solicita una revisión administrativa.',
+    ],
   };
   const known = messages[error.sqlMessage];
   if (known) return fail(known[1], known[0], error.sqlMessage);

@@ -6,7 +6,7 @@ import { fail } from '../lib/errors.js';
 export default {
   name: 'gateway',
   mixins: [ApiGateway],
-  dependencies: ['auth', 'academy', 'booking'],
+  dependencies: ['auth', 'academy', 'booking', 'payments'],
   settings: {
     port: config.port,
     ip: config.host,
@@ -16,10 +16,22 @@ export default {
     assets: false,
     routes: [
       {
+        path: '/api/webhooks',
+        mappingPolicy: 'restrict',
+        autoAliases: false,
+        whitelist: ['payments.webhook'],
+        bodyParsers: { json: { limit: '64kb' }, urlencoded: false },
+        aliases: { 'POST openpay': 'payments.webhook' },
+        onBeforeCall(ctx, route, req, res) {
+          res.setHeader('Cache-Control', 'no-store');
+          ctx.meta.authorization = req.headers.authorization || '';
+        },
+      },
+      {
         path: '/api',
         mappingPolicy: 'restrict',
         autoAliases: false,
-        whitelist: ['auth.*', 'academy.*', 'booking.*'],
+        whitelist: ['auth.*', 'academy.*', 'booking.*', 'payments.*'],
         bodyParsers: { json: { limit: '64kb' }, urlencoded: false },
         cors: {
           origin: [config.origin],
@@ -52,6 +64,14 @@ export default {
           'GET reservations': 'booking.mine',
           'POST reservations': 'booking.hold',
           'POST reservations/:id/cancel': 'booking.cancel',
+          'GET payments/config': 'payments.configuration',
+          'GET reservations/:id/checkout': 'payments.checkout',
+          'POST payments': 'payments.pay',
+          'GET payments': 'payments.mine',
+          'GET payments/:orderId': 'payments.get',
+          'POST payments/:orderId/refresh': 'payments.refresh',
+          'GET admin/payments': 'payments.adminList',
+          'GET admin/payments-webhook-verification': 'payments.webhookVerification',
         },
         async onBeforeCall(ctx, route, req, res) {
           res.setHeader('Cache-Control', 'no-store');

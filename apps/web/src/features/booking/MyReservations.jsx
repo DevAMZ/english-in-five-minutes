@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CalendarCheck2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useResource } from '../../hooks/useResource';
@@ -76,6 +77,9 @@ export default function MyReservations() {
                     onExpired={resource.reload}
                   />
                   <span className="muted">Apartado temporal, pendiente de pago.</span>
+                  <Link className="button button-primary" to={`/checkout/${reservation.id}`}>
+                    Completar inscripción
+                  </Link>
                   <Button
                     variant="secondary"
                     onClick={() => {
@@ -103,7 +107,8 @@ export default function MyReservations() {
         >
           <p>
             Se liberará tu lugar para <strong>{cancel.course_title_snapshot}</strong>. Esta acción
-            no genera ningún cargo.
+            no genera ningún cargo. Si ya iniciaste un pago, consulta su estado en Mis pagos;
+            cancelar el apartado no cancela ese pago.
           </p>
           <div className="modal-actions">
             <Button variant="secondary" disabled={busy} onClick={() => setCancel(null)}>

@@ -5,6 +5,7 @@ import { useAuth } from '../auth/AuthContext';
 import { api } from '../../services/api';
 import { Button, Field, Notice, roleLabel } from '../../components/ui';
 import MyReservations from '../booking/MyReservations';
+import { MyPayments } from '../payments/Payments';
 
 export default function ProfilePage() {
   const { user, setUser, logout } = useAuth();
@@ -106,6 +107,7 @@ export default function ProfilePage() {
         </aside>
       </div>
       <MyReservations />
+      <MyPayments />
     </section>
   );
 }

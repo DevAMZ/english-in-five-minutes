@@ -1,0 +1,364 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { CheckCircle2, CreditCard, Printer, RefreshCw } from 'lucide-react';
+import { Button, currency, Notice, Pagination, ResourceState } from '../../components/ui';
+import { useResource } from '../../hooks/useResource';
+import { api } from '../../services/api';
+import { scheduleDate } from '../booking/shared';
+import { useAuth } from '../auth/AuthContext';
+
+export const paymentLabel = (status) =>
+  ({
+    processing: 'En verificación',
+    pending: 'En proceso',
+    paid: 'Pagado',
+    failed: 'Rechazado',
+    review: 'En revisión',
+  })[status] || status;
+export function PaymentStatus({ status }) {
+  return (
+    <span
+      className={`status status-${status === 'paid' ? 'published' : status === 'failed' ? 'inactive' : 'draft'}`}
+    >
+      {paymentLabel(status)}
+    </span>
+  );
+}
+
+export function PaymentPage({ receipt = false }) {
+  const { orderId } = useParams(),
+    { user } = useAuth();
+  const resource = useResource(`/payments/${orderId}`),
+    initial = useRef('');
+  const [result, setResult] = useState(null),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState(null);
+  const data = result || resource.data,
+    payment = data?.payment;
+  const canPrint = payment?.status === 'paid';
+  async function refresh() {
+    setBusy(true);
+    setError(null);
+    try {
+      setResult(await api(`/payments/${orderId}/refresh`, { method: 'POST', body: {} }));
+    } catch (error) {
+      setError(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+  useEffect(() => {
+    setResult(null);
+    initial.current = '';
+  }, [orderId]);
+  useEffect(() => {
+    // Al volver de 3D Secure se consulta el servidor; ningún parámetro del retorno confirma el pago.
+    if (
+      resource.data?.payment &&
+      ['processing', 'pending'].includes(resource.data.payment.status) &&
+      initial.current !== orderId
+    ) {
+      initial.current = orderId;
+      refresh();
+    }
+  }, [resource.data, orderId]);
+  return (
+    <section className={`container section-space payment-page ${receipt ? 'payment-receipt' : ''}`}>
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">ENGLISH IN FIVE MINUTES</span>
+          <h1>
+            {receipt && canPrint
+              ? 'Comprobante de pago.'
+              : payment?.status === 'paid'
+                ? 'Tu inscripción está lista.'
+                : 'Tu inscripción, más cerca.'}
+          </h1>
+          <p>Sandbox · Operación de prueba.</p>
+        </div>
+        {receipt && canPrint && (
+          <Button className="no-print" variant="secondary" onClick={() => window.print()}>
+            <Printer size={18} /> Imprimir comprobante
+          </Button>
+        )}
+      </div>
+      <ResourceState {...resource} retry={resource.reload} />
+      {error && <Notice>{error.message}</Notice>}
+      {payment && (
+        <article className="panel payment-detail">
+          <PaymentStatus status={payment.status} />
+          <h2>
+            {payment.status === 'paid' && <CheckCircle2 size={28} />}{' '}
+            {payment.course_title_snapshot}
+          </h2>
+          <Notice success={payment.status === 'paid'}>{data.message}</Notice>
+          <dl className="payment-facts">
+            <div>
+              <dt>Alumno</dt>
+              <dd>{payment.student_name}</dd>
+            </div>
+            <div>
+              <dt>Horario</dt>
+              <dd>{scheduleDate(payment.starts_at)}</dd>
+            </div>
+            <div>
+              <dt>Importe de la reserva</dt>
+              <dd>
+                {currency(payment.amount)} {payment.currency}
+              </dd>
+            </div>
+            <div>
+              <dt>Reserva</dt>
+              <dd>#{payment.reservation_id}</dd>
+            </div>
+            <div>
+              <dt>Referencia</dt>
+              <dd>{payment.order_id}</dd>
+            </div>
+            {payment.provider_id && (
+              <div>
+                <dt>Cargo de Openpay</dt>
+                <dd>{payment.provider_id}</dd>
+              </div>
+            )}
+            {payment.card_last4 && (
+              <div>
+                <dt>Tarjeta</dt>
+                <dd>
+                  {payment.card_brand} ···· {payment.card_last4}
+                </dd>
+              </div>
+            )}
+            {payment.paid_at && (
+              <div>
+                <dt>Fecha de confirmación del pago</dt>
+                <dd>{scheduleDate(payment.paid_at)}</dd>
+              </div>
+            )}
+          </dl>
+          <div className="payment-actions no-print">
+            {['processing', 'pending'].includes(payment.status) && (
+              <>
+                <Button loading={busy} variant="secondary" onClick={refresh}>
+                  <RefreshCw size={18} /> Consultar estado
+                </Button>
+                {payment.action_url && (
+                  <a
+                    className="button button-primary"
+                    href={payment.action_url}
+                    referrerPolicy="no-referrer"
+                  >
+                    Continuar con mi banco
+                  </a>
+                )}
+              </>
+            )}
+            {payment.status === 'failed' && (
+              <Link className="button button-primary" to={`/checkout/${payment.reservation_id}`}>
+                Volver al checkout
+              </Link>
+            )}
+            {canPrint && !receipt && (
+              <Link className="button button-secondary" to={`/pagos/${orderId}/comprobante`}>
+                <Printer size={18} /> Ver comprobante
+              </Link>
+            )}
+            <Link
+              className="text-link"
+              to={
+                payment.user_id !== user.id && user.role !== 'student'
+                  ? '/admin/pagos'
+                  : '/mi-cuenta#mis-pagos'
+              }
+            >
+              Volver a mis pagos
+            </Link>
+          </div>
+          {receipt && canPrint && (
+            <small>Comprobante de una operación sandbox de prueba. No es una factura fiscal.</small>
+          )}
+        </article>
+      )}
+    </section>
+  );
+}
+
+export function MyPayments() {
+  const [page, setPage] = useState(1);
+  const resource = useResource(`/payments?page=${page}&limit=10`);
+  return (
+    <section className="my-reservations" id="mis-pagos">
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">CADA PASO CUENTA</span>
+          <h2>Mis pagos.</h2>
+          <p>Consulta tus intentos, inscripciones y comprobantes.</p>
+        </div>
+        <Button variant="secondary" onClick={resource.reload}>
+          Actualizar
+        </Button>
+      </div>
+      <ResourceState {...resource} retry={resource.reload} />
+      {resource.data?.data.length === 0 && (
+        <div className="booking-empty">
+          <CreditCard size={28} />
+          <p>Tus pagos aparecerán aquí cuando completes una reserva.</p>
+        </div>
+      )}
+      <div className="reservation-list">
+        {resource.data?.data.map((payment) => (
+          <article className="reservation-card" key={payment.id}>
+            <div>
+              <PaymentStatus status={payment.status} />
+              <h3>{payment.course_title_snapshot}</h3>
+              <p>
+                {currency(payment.amount)} MXN · Reserva #{payment.reservation_id}
+              </p>
+              <small>{scheduleDate(payment.created_at)}</small>
+            </div>
+            <Link className="button button-secondary" to={`/pagos/${payment.order_id}`}>
+              Ver detalle
+            </Link>
+          </article>
+        ))}
+      </div>
+      {resource.data?.total > 0 && <Pagination {...resource.data} onPage={setPage} />}
+    </section>
+  );
+}
+
+export function AdminPayments() {
+  const [page, setPage] = useState(1),
+    [search, setSearch] = useState(''),
+    [status, setStatus] = useState('');
+  const resource = useResource(
+    `/admin/payments?page=${page}&search=${encodeURIComponent(search)}&status=${status}`,
+  );
+  const { user } = useAuth();
+  const verification = useResource(
+    user.role === 'superadmin' ? '/admin/payments-webhook-verification' : null,
+  );
+  return (
+    <>
+      <div className="admin-heading">
+        <div>
+          <span className="eyebrow">CADA INSCRIPCIÓN TIENE SU HISTORIA</span>
+          <h1>Pagos.</h1>
+          <p>Consulta cargos sandbox, conciliaciones y pagos que necesitan revisión.</p>
+        </div>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            resource.reload();
+            verification.reload();
+          }}
+        >
+          Actualizar
+        </Button>
+      </div>
+      <section className="panel">
+        <form
+          className="admin-search booking-filters"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            setSearch(data.get('search'));
+            setStatus(data.get('status'));
+            setPage(1);
+          }}
+        >
+          <input
+            name="search"
+            type="search"
+            maxLength={100}
+            aria-label="Buscar pagos"
+            placeholder="Alumno, correo, curso o referencia…"
+          />
+          <select name="status" aria-label="Estado del pago">
+            <option value="">Todos los estados</option>
+            {['processing', 'pending', 'paid', 'failed', 'review'].map((value) => (
+              <option key={value} value={value}>
+                {paymentLabel(value)}
+              </option>
+            ))}
+          </select>
+          <Button variant="secondary">Filtrar</Button>
+        </form>
+        <p className="muted">
+          Abre el detalle de un pago en proceso y usa «Consultar estado» para conciliar con Openpay.
+          Los casos en revisión conservan el cargo para su seguimiento.
+        </p>
+        <ResourceState {...resource} retry={resource.reload} />
+        {resource.data?.data.length === 0 && (
+          <div className="booking-empty">
+            <CreditCard size={28} />
+            <p>No hay pagos con estos filtros.</p>
+          </div>
+        )}
+        {resource.data?.data.length > 0 && (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Alumno</th>
+                  <th>Curso y reserva</th>
+                  <th>Importe</th>
+                  <th>Estado</th>
+                  <th>Detalle</th>
+                </tr>
+              </thead>
+              <tbody>
+                {resource.data.data.map((payment) => (
+                  <tr key={payment.id}>
+                    <td>
+                      <strong>{payment.student_name}</strong>
+                      <small>{payment.email}</small>
+                    </td>
+                    <td>
+                      <strong>{payment.course_title_snapshot}</strong>
+                      <small>
+                        Reserva #{payment.reservation_id} · Horario #{payment.schedule_id}
+                      </small>
+                    </td>
+                    <td>{currency(payment.amount)}</td>
+                    <td>
+                      <PaymentStatus status={payment.status} />
+                      {payment.reason && (
+                        <small>
+                          {{
+                            no_capacity: 'Sin cupo al confirmar',
+                            reservation_cancelled: 'Reserva cancelada',
+                            schedule_started: 'Horario iniciado',
+                            schedule_changed: 'Horario reprogramado',
+                            amount_mismatch: 'Diferencia de importe o moneda',
+                            another_reservation: 'Otra reserva vigente',
+                            another_payment: 'Otro intento de pago',
+                            provider_status: 'Estado por revisar',
+                          }[payment.reason] || 'Consulta el detalle'}
+                        </small>
+                      )}
+                    </td>
+                    <td>
+                      <Link className="inline-link" to={`/pagos/${payment.order_id}`}>
+                        Ver pago
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {resource.data?.total > 0 && <Pagination {...resource.data} onPage={setPage} />}
+      </section>
+      {verification.data?.verification && (
+        <section className="panel webhook-verification">
+          <h2>Verificación del webhook</h2>
+          <p>Código recibido para completar el alta en tu dashboard de Openpay sandbox:</p>
+          <code>{verification.data.verification.code}</code>
+          <small>{scheduleDate(verification.data.verification.received_at)}</small>
+        </section>
+      )}
+    </>
+  );
+}

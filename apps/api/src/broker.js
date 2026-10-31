@@ -5,6 +5,7 @@ import auth from './services/auth.service.js';
 import academy from './services/academy.service.js';
 import gateway from './services/gateway.service.js';
 import booking from './services/booking.service.js';
+import payments from './services/payments.service.js';
 
 export function createBroker({ logger = true, http = true } = {}) {
   const broker = new ServiceBroker({
@@ -13,10 +14,18 @@ export function createBroker({ logger = true, http = true } = {}) {
     logLevel: 'info',
     transporter: null,
     cacher: null,
-    requestTimeout: 15000,
+    requestTimeout: 30000,
     retryPolicy: { enabled: false },
   });
-  for (const schema of [database, mailer, auth, academy, booking, ...(http ? [gateway] : [])])
+  for (const schema of [
+    database,
+    mailer,
+    auth,
+    academy,
+    booking,
+    payments,
+    ...(http ? [gateway] : []),
+  ])
     broker.createService(schema);
   return broker;
 }

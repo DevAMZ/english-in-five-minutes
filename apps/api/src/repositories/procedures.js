@@ -26,6 +26,16 @@ export const procedures = Object.freeze({
   sp_reservation_cancel: 2,
   sp_reservations_mine: 3,
   sp_reservations_admin: 6,
+  sp_payment_checkout: 2,
+  sp_payment_begin: 3,
+  sp_payment_get: 2,
+  sp_payment_lookup: 1,
+  sp_payment_note: 3,
+  sp_payment_apply: 8,
+  sp_payments_mine: 3,
+  sp_payments_admin: 5,
+  sp_openpay_verification_save: 1,
+  sp_openpay_verification_get: 1,
 });
 
 export async function executeProcedure(pool, name, params = []) {

@@ -65,4 +65,30 @@ Comprobaciones nuevas contra MySQL real:
 
 La sección pública del detalle de curso muestra los horarios y su estado vacío sin errores del navegador. La prueba visual del backoffice y los botones de reserva quedó pendiente: la herramienta de control de Chrome se detuvo al no poder identificar con certeza la URL de la ventana. No se crearon horarios de demostración ni apartados en la base personal durante esa revisión. Las pruebas automatizadas utilizaron recursos temporales que se eliminaron al finalizar.
 
-El proyecto aún no procesa cobros. Las siguientes etapas están descritas en ROADMAP.md.
+En esta segunda etapa todavía no se procesaban cobros; la integración se verificó en la etapa siguiente.
+
+## Tercera etapa: checkout personalizado Openpay sandbox
+
+Aplicadas las migraciones 006, 007 y 008 en la base personal. Todas las operaciones de pagos del API pasan por procedimientos preparados y la cuenta de ejecución conserva permiso EXECUTE. Se preserva también el identificador original del curso para detectar cambios después del vencimiento.
+
+Suite completa aprobada: **35 pruebas unitarias y HTTP + 41 pruebas de integración = 76**. La suite habitual usa MySQL real y un proveedor simulado para controlar escenarios de fallo; no realiza cargos externos.
+
+Casos nuevos comprobados:
+
+- Veinte inicios simultáneos crean una orden; ocho solicitudes HTTP simultáneas envían un único cargo al proveedor.
+- Veinte confirmaciones repetidas generan una inscripción y un solo evento de pago en la bitácora.
+- Pago tardío con cupo: inscripción confirmada. Sin cupo: revisión sin desplazar a otro alumno.
+- Dos pagos tardíos concurrentes para un lugar: una confirmación y una revisión.
+- Pagos posteriores a cancelación, inicio o cambio de curso/fechas: revisión. Desactivar conserva el derecho del apartado existente.
+- Diferencias de importe o moneda y referencias ajenas no confirman inscripciones.
+- Rechazo explícito con posibilidad de un nuevo intento. Eventos atrasados no reactivan intentos fallidos.
+- Timeout y reinicio de Moleculer: se reutiliza la orden y se concilia sin repetir el cargo.
+- Webhook sin Origin pero con Basic válido: se consulta a Openpay y se ignoran importe, orden y estado manipulados del cuerpo. Basic inválido no consulta al proveedor.
+- Código de verificación guardado y visible únicamente para superadministradores.
+- Permisos, propiedad, paginación, inyección SQL, acceso exclusivamente mediante procedimientos y exclusión de datos de tarjeta de las respuestas propias.
+
+Prueba adicional con el **proveedor sandbox real**: sus credenciales respondieron HTTP 200. Se inició una sesión con una cuenta ficticia en una base temporal, se completó el formulario propio con una tarjeta pública de prueba, se generó el dispositivo antifraude, Openpay creó un cargo de **$1.00 MXN** y devolvió `charge_pending`. El simulador 3D Secure regresó al sitio; la consulta autenticada obtuvo `completed`, la orden quedó `paid` y MySQL confirmó la reserva. No se cobraron fondos reales ni se utilizó la cuenta personal del alumno/administrador para este recorrido.
+
+La revisión visual comprobó el checkout de escritorio y móvil sin desbordamiento horizontal, el pago confirmado, su comprobante, el historial del alumno y los filtros del panel administrativo. Las capturas se conservan en `.local/previews/checkout-openpay.png`, `.local/previews/checkout-openpay-mobile.png`, `.local/previews/pago-confirmado-sandbox.png` y `.local/previews/panel-pagos-sandbox.png`, excluidas de Git. El comprobante permite abrir el diálogo de impresión del navegador; no se generó una factura fiscal.
+
+El receptor de webhook está implementado y probado localmente. No se registró un webhook real ni se abrió un túnel: Openpay requiere un dominio HTTPS accesible públicamente. En local se utiliza «Consultar estado». Los pagos en revisión conservan su motivo para seguimiento; las devoluciones y resoluciones manuales quedan pendientes de reglas aprobadas.

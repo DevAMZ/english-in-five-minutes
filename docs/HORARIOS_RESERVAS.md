@@ -10,7 +10,7 @@
 6. En **Mi cuenta → Mis reservas** se muestra el tiempo restante. El propietario puede cancelar un apartado vigente y liberar el lugar.
 7. En `/admin/reservas` el equipo puede consultar el historial y filtrar por alumno, correo, curso, estado o un horario concreto.
 
-No hay confirmación manual de inscripciones ni cobros en esta etapa. La confirmación tras un pago verificado se incorporará con Openpay. El estado `confirmed` queda previsto para esa integración; ninguna ruta HTTP permite asignarlo desde el navegador.
+La confirmación de inscripciones ocurre después de verificar el pago con Openpay sandbox. Ninguna ruta HTTP permite asignar `confirmed` desde el navegador. Los pagos tardíos confirman si hay cupo o pasan a revisión si se agotó; las cancelaciones, reprogramaciones e inicios de horario también requieren revisión. Consulta [la integración de pagos](OPENPAY_SANDBOX.md).
 
 ## Reglas aprobadas
 

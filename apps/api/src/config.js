@@ -15,6 +15,14 @@ export const config = Object.freeze({
   appUrl: process.env.APP_URL || 'http://127.0.0.1:5173',
   cookieName: production ? '__Host-eifm_session' : 'eifm_session',
   mailDirectory: path.join(projectRoot, '.local', 'mail'),
+  openpay: {
+    merchantId: process.env.OPENPAY_MERCHANT_ID || '',
+    publicKey: process.env.OPENPAY_PUBLIC_KEY || '',
+    privateKey: process.env.OPENPAY_PRIVATE_KEY || '',
+    sandbox: process.env.OPENPAY_SANDBOX === 'true',
+    webhookUser: process.env.OPENPAY_WEBHOOK_USER || '',
+    webhookPassword: process.env.OPENPAY_WEBHOOK_PASSWORD || '',
+  },
   db: {
     host: process.env.DB_HOST || '127.0.0.1',
     port: Number(process.env.DB_PORT || 3306),

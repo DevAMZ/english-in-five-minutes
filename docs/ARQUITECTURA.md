@@ -45,8 +45,8 @@ El módulo de reservas serializa las escrituras mediante un bloqueo del horario 
 
 `npm run test:integration` crea bases temporales independientes y verifica los procedimientos, restricciones de la cuenta de ejecución, Unicode, cargas de inyección SQL, revocación de sesiones, recuperación de contraseña, horarios y reservas simultáneas. Necesita un servidor accesible y credenciales administrativas de desarrollo.
 
-## Siguiente integración de Openpay
+## Openpay personalizado en sandbox
 
-Formulario propio en React → Openpay.js para tokenización y dispositivo antifraude → API privado para generar el cargo. El servidor calculará los importes con los datos guardados y confirmará el resultado mediante la API y las notificaciones verificadas. La integración incluirá autenticación 3D Secure cuando aplique.
+Formulario propio en React → Openpay.js para tokenización y dispositivo antifraude → API privado para generar el cargo. El servidor toma el importe histórico de la reserva y confirma el resultado mediante la API y las notificaciones verificadas. El retorno de 3D Secure vuelve a consultar el cargo; ningún parámetro del navegador confirma inscripciones.
 
-Las llaves privadas estarán exclusivamente en el backend. No se enviarán PAN ni CVV a los servicios propios. Se implementarán primero las reservas y las transacciones de cupos; después los pagos, la idempotencia y la conciliación de resultados inciertos.
+Las llaves privadas están exclusivamente en el backend. Los servicios propios no reciben PAN ni CVV. La orden se persiste antes del cargo y un timeout se concilia sin repetir el POST. La confirmación comparte el bloqueo del horario con las reservas y ajustes de cupo. Las revisiones no fuerzan una inscripción ni ejecutan reembolsos. Consulta [el flujo, las reglas y la configuración](OPENPAY_SANDBOX.md).

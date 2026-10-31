@@ -11,6 +11,7 @@ import {
   X,
   CalendarDays,
   CalendarCheck2,
+  CreditCard,
 } from 'lucide-react';
 import { Brand, Notice, roleLabel } from '../components/ui';
 import { useAuth } from '../features/auth/AuthContext';
@@ -28,6 +29,7 @@ export default function AdminLayout() {
       '/admin/bitacora': 'Bitácora',
       '/admin/horarios': 'Horarios y cupos',
       '/admin/reservas': 'Reservas',
+      '/admin/pagos': 'Pagos',
     }[location.pathname] || 'Administración';
   return (
     <div className="admin-shell">
@@ -50,6 +52,10 @@ export default function AdminLayout() {
           <NavLink to="/admin/reservas">
             <CalendarCheck2 size={20} />
             Reservas
+          </NavLink>
+          <NavLink to="/admin/pagos">
+            <CreditCard size={20} />
+            Pagos
           </NavLink>
           {user.role === 'superadmin' && (
             <>

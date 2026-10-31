@@ -1,0 +1,233 @@
+import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
+import { config } from '../config.js';
+import { call, first, paginated } from '../repositories/procedures.js';
+import { requireRole, hash } from '../lib/security.js';
+import { fail } from '../lib/errors.js';
+import {
+  createOpenpayClient,
+  sandboxReady,
+  verifiedCharge,
+  OpenpayError,
+  declineMessage,
+} from '../lib/openpay.js';
+import { validate } from '../validators/index.js';
+import {
+  checkoutSchema,
+  paymentSchema,
+  orderSchema,
+  myPaymentsSchema,
+  adminPaymentsSchema,
+  webhookSchema,
+} from '../validators/payments.js';
+
+const reviewMessages = {
+  no_capacity:
+    'El pago fue recibido, pero ya no hay cupo. Tu caso está en revisión administrativa.',
+  another_reservation: 'El pago necesita revisión porque tienes otra reserva para este horario.',
+  another_payment: 'Hay otro intento asociado a esta reserva. Administración revisará los cargos.',
+  amount_mismatch: 'El importe o la moneda requieren una revisión administrativa.',
+  reservation_cancelled:
+    'El pago llegó después de cancelar el apartado. Administración revisará tu caso.',
+  schedule_changed: 'El horario cambió antes de recibir el pago. Administración revisará tu caso.',
+  schedule_started:
+    'El pago llegó después del inicio del horario. Administración revisará tu caso.',
+};
+function paymentResult(payment) {
+  const messages = {
+    processing:
+      'Estamos verificando el resultado con Openpay. Consulta el estado antes de intentar otro pago.',
+    pending: payment.action_url
+      ? 'Continúa con la verificación de tu banco para terminar el pago.'
+      : 'Openpay está procesando el pago. Actualiza el estado en unos momentos.',
+    paid: 'Pago confirmado. Tu inscripción está lista.',
+    failed: declineMessage(payment.reason),
+    review: reviewMessages[payment.reason] || 'Este pago necesita una revisión administrativa.',
+  };
+  return { payment, message: messages[payment.status] };
+}
+
+export default {
+  name: 'payments',
+  dependencies: ['db'],
+  actions: {
+    configuration: {
+      handler() {
+        const enabled = sandboxReady(config.openpay);
+        return {
+          enabled,
+          sandbox: true,
+          merchantId: enabled ? config.openpay.merchantId : null,
+          publicKey: enabled ? config.openpay.publicKey : null,
+        };
+      },
+    },
+    checkout: {
+      async handler(ctx) {
+        const user = requireRole(ctx);
+        const { id } = validate(checkoutSchema, ctx.params);
+        return { reservation: first(await call(ctx, 'sp_payment_checkout', [user.id, id])) };
+      },
+    },
+    pay: {
+      timeout: 30000,
+      async handler(ctx) {
+        const user = requireRole(ctx);
+        const data = validate(paymentSchema, ctx.params);
+        this.provider.ready();
+        await this.limit(ctx, user.id);
+        const order = first(
+          await call(ctx, 'sp_payment_begin', [
+            user.id,
+            data.reservationId,
+            `eifm_${randomBytes(16).toString('hex')}`,
+          ]),
+        );
+        if (order.created) {
+          try {
+            const charge = await this.provider.createCharge(
+              {
+                method: 'card',
+                source_id: data.tokenId,
+                amount: Number(order.amount),
+                currency: 'MXN',
+                description: `Inscripción: ${order.course_title_snapshot}`,
+                order_id: order.order_id,
+                device_session_id: data.deviceSessionId,
+                customer: {
+                  name: order.first_name,
+                  last_name: order.last_name,
+                  email: order.email,
+                  ...(order.phone ? { phone_number: order.phone } : {}),
+                },
+                capture: true,
+                use_3d_secure: true,
+                redirect_url: `${config.appUrl}/pagos/${order.order_id}`,
+              },
+              ctx.meta.ip,
+            );
+            await call(ctx, 'sp_payment_apply', verifiedCharge(charge, order.order_id));
+          } catch (error) {
+            if (!(error instanceof OpenpayError)) throw error;
+            await call(ctx, 'sp_payment_note', [
+              order.order_id,
+              error.providerCode,
+              error.definitive,
+            ]);
+            // El POST nunca se repite después de un resultado incierto, ni tras reiniciar el API.
+            if (!error.definitive) {
+              try {
+                await this.reconcile(ctx, order.order_id);
+              } catch {
+                /* Sigue pendiente de conciliación. */
+              }
+            }
+          }
+        }
+        const payment = first(await call(ctx, 'sp_payment_get', [user.id, order.order_id]));
+        ctx.meta.$statusCode = order.created ? 201 : 200;
+        return paymentResult(payment);
+      },
+    },
+    get: {
+      async handler(ctx) {
+        const user = requireRole(ctx);
+        const { orderId } = validate(orderSchema, ctx.params);
+        return paymentResult(first(await call(ctx, 'sp_payment_get', [user.id, orderId])));
+      },
+    },
+    refresh: {
+      timeout: 30000,
+      async handler(ctx) {
+        const user = requireRole(ctx);
+        const { orderId } = validate(orderSchema, ctx.params);
+        await call(ctx, 'sp_payment_get', [user.id, orderId]);
+        await this.limit(ctx, user.id);
+        try {
+          await this.reconcile(ctx, orderId);
+        } catch (error) {
+          if (!(error instanceof OpenpayError)) throw error;
+          throw fail(
+            'Openpay no respondió a la consulta. Conservamos tu intento; puedes consultar nuevamente.',
+            503,
+            'OPENPAY_UNAVAILABLE',
+          );
+        }
+        return paymentResult(first(await call(ctx, 'sp_payment_get', [user.id, orderId])));
+      },
+    },
+    mine: {
+      async handler(ctx) {
+        const user = requireRole(ctx);
+        const { page, limit } = validate(myPaymentsSchema, ctx.params);
+        return paginated(await call(ctx, 'sp_payments_mine', [user.id, page, limit]), page, limit);
+      },
+    },
+    adminList: {
+      async handler(ctx) {
+        const user = requireRole(ctx, ['admin', 'superadmin']);
+        const { status, search, page, limit } = validate(adminPaymentsSchema, ctx.params);
+        return paginated(
+          await call(ctx, 'sp_payments_admin', [user.id, status, search, page, limit]),
+          page,
+          limit,
+        );
+      },
+    },
+    webhook: {
+      timeout: 30000,
+      async handler(ctx) {
+        this.authorizeWebhook(ctx.meta.authorization);
+        const event = validate(webhookSchema, ctx.params);
+        if (event.type === 'verification') {
+          if (!event.verification_code) throw fail('Falta el código de verificación.', 422);
+          await call(ctx, 'sp_openpay_verification_save', [event.verification_code]);
+        } else if (event.type.startsWith('charge.') && event.transaction) {
+          // No se confía en el estado, importe ni orden del cuerpo del webhook.
+          const charge = await this.provider.getCharge(event.transaction.id);
+          const order = first(await call(ctx, 'sp_payment_lookup', [charge.order_id || '']));
+          if (order) await call(ctx, 'sp_payment_apply', verifiedCharge(charge, order.order_id));
+        }
+        return { received: true };
+      },
+    },
+    webhookVerification: {
+      async handler(ctx) {
+        const user = requireRole(ctx, ['superadmin']);
+        return { verification: first(await call(ctx, 'sp_openpay_verification_get', [user.id])) };
+      },
+    },
+  },
+  methods: {
+    async limit(ctx, userId) {
+      const result = first(
+        await call(ctx, 'sp_request_limit', [hash(`payments:${userId}`), 30, 60]),
+      );
+      if (!result.allowed)
+        throw fail('Espera un momento antes de volver a consultar los pagos.', 429, 'RATE_LIMITED');
+    },
+    async reconcile(ctx, orderId) {
+      const order = first(await call(ctx, 'sp_payment_lookup', [orderId]));
+      if (!order || ['paid', 'review'].includes(order.status)) return;
+      const charge = order.provider_id
+        ? await this.provider.getCharge(order.provider_id)
+        : await this.provider.findCharge(orderId);
+      if (charge) await call(ctx, 'sp_payment_apply', verifiedCharge(charge, orderId));
+    },
+    authorizeWebhook(authorization) {
+      const { webhookUser, webhookPassword } = config.openpay;
+      if (!webhookUser || !webhookPassword)
+        throw fail('El webhook no está configurado.', 503, 'WEBHOOK_DISABLED');
+      const digest = (value) => createHash('sha256').update(value).digest();
+      const expected = `Basic ${Buffer.from(`${webhookUser}:${webhookPassword}`).toString('base64')}`;
+      if (
+        typeof authorization !== 'string' ||
+        !timingSafeEqual(digest(authorization), digest(expected))
+      ) {
+        throw fail('La autenticación del webhook no es válida.', 401, 'WEBHOOK_UNAUTHORIZED');
+      }
+    },
+  },
+  created() {
+    this.provider = createOpenpayClient(config.openpay);
+  },
+};

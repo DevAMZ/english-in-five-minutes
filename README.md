@@ -1,6 +1,6 @@
 # English in Five Minutes
 
-Plataforma personal de cursos de inglés con React JSX, Node.js, Moleculer y MySQL. El proyecto se desarrolla por etapas; esta primera entrega contiene autenticación, recuperación, perfiles, roles, usuarios, catálogo, gestión de cursos y una bitácora administrativa.
+Plataforma personal de cursos de inglés con React JSX, Node.js, Moleculer y MySQL. Incluye autenticación, administración, catálogo, horarios, reservas y checkout personalizado de Openpay en sandbox.
 
 ## Requisitos
 
@@ -64,16 +64,18 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 ## Estado y alcance
 
 - Implementado: registro de alumnos; login con bcrypt; sesiones revocables con cookies HttpOnly; recuperación con token de un solo uso; perfil; roles; gestión de usuarios; cursos en borrador, publicados e inactivos; catálogo; filtros y paginación; dashboard; bitácora; horarios, cupos y apartados de 15 minutos con cancelación e historial.
-- Pendiente de las siguientes etapas: checkout personalizado de Openpay, conciliación de pagos, compras y comprobantes. El sistema todavía **no procesa cobros**.
-- Verificado contra MySQL 8.0.46: 28 pruebas unitarias y HTTP, más 26 de integración, incluidos recorridos HTTP de autenticación, recuperación, horarios y reservas con persistencia real y pruebas de concurrencia. Consulta [los resultados](docs/VERIFICACION.md).
+- Implementado en sandbox: checkout React propio, Openpay.js y antifraude, 3D Secure, confirmación de inscripciones, órdenes durables, conciliación, webhook autenticado, historial del alumno, pagos administrativos y comprobantes imprimibles. Los cobros de producción permanecen deshabilitados.
+- Verificado contra MySQL 8.0.46: 35 pruebas unitarias y HTTP, más 41 de integración. También se completó un pago real de prueba en Openpay sandbox desde el formulario, con 3D Secure y persistencia de la inscripción. Consulta [los resultados](docs/VERIFICACION.md).
 - Semillas y panel personal verificados: un superadministrador activo y tres cursos publicados. En una instalación nueva, completa `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `apps/api/.env` y ejecuta `npm run db:seed`. Las pruebas usan cuentas temporales independientes.
 
 ## Git y despliegue
 
-El repositorio local está inicializado en Git; esta etapa se desarrolla en `codex/schedules-reservations`. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
+El repositorio local está inicializado en Git; esta etapa se desarrolla en `codex/openpay-sandbox`. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
 
 Netlify alojará el frontend compilado mediante `netlify.toml`. Moleculer y MySQL necesitan alojamiento propio. Antes de publicar se debe configurar HTTPS, el origen permitido, SMTP y los secretos del servidor; también ejecutar las pruebas contra el MySQL de pruebas.
 
 Consulta [la arquitectura](docs/ARQUITECTURA.md) y [las etapas pendientes](docs/ROADMAP.md).
 
 Para administrar clases y apartados, consulta [Horarios, cupos y reservas](docs/HORARIOS_RESERVAS.md).
+
+Para probar inscripciones y pagos, consulta [Openpay personalizado en sandbox](docs/OPENPAY_SANDBOX.md).

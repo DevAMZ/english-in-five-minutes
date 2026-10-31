@@ -102,6 +102,8 @@ Al publicar se configurarán el dominio remitente, SPF, DKIM, DMARC y las creden
 
 ## Errores habituales
 
+Para habilitar los pagos de prueba, sigue [Openpay personalizado en sandbox](OPENPAY_SANDBOX.md). Reinicia el API cuando cambies las llaves en `.env`; ejecutar las semillas no cambia la contraseña de una cuenta existente.
+
 | Mensaje                    | Revisar                                                                                 |
 | -------------------------- | --------------------------------------------------------------------------------------- |
 | MySQL no responde          | Servidor iniciado, host y puerto                                                        |

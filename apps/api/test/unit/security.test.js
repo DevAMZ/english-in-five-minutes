@@ -169,4 +169,8 @@ test('El esquema usa INT, utf8 y restricciones de precio; los scripts no tienen 
   assert.match(sql, /DECIMAL\(10,2\)/);
   assert.match(sql, /CHECK \(price IS NULL OR price > 0\)/);
   assert.doesNotMatch(sql, /\uFFFD/);
+  for (const file of await readdir(path.join(projectRoot, 'database/migrations'))) {
+    const migration = await readFile(path.join(projectRoot, 'database/migrations', file), 'utf8');
+    assert.doesNotMatch(migration, /\bBIGINT\b|\uFFFD/i, file);
+  }
 });

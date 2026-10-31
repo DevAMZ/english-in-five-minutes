@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
-import { AuthProvider, ProtectedRoute } from './features/auth/AuthContext';
+import { AuthProvider, ProtectedRoute, useAuth } from './features/auth/AuthContext';
 import PublicLayout from './layouts/PublicLayout';
 import AdminLayout from './layouts/AdminLayout';
 import HomePage from './features/home/HomePage';
@@ -18,13 +18,17 @@ import {
 import './styles/global.css';
 import AdminSchedules from './features/booking/AdminSchedules';
 import AdminReservations from './features/booking/AdminReservations';
+import CheckoutPage from './features/payments/CheckoutPage';
+import { AdminPayments, PaymentPage } from './features/payments/Payments';
 
 function NavigationEffects() {
   const { pathname, hash } = useLocation();
+  const { loading } = useAuth();
   useEffect(() => {
+    if (loading) return;
     if (!hash) window.scrollTo(0, 0);
     else document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
-  }, [pathname, hash]);
+  }, [pathname, hash, loading]);
   return null;
 }
 createRoot(document.getElementById('root')).render(
@@ -34,6 +38,30 @@ createRoot(document.getElementById('root')).render(
         <NavigationEffects />
         <Routes>
           <Route element={<PublicLayout />}>
+            <Route
+              path="checkout/:id"
+              element={
+                <ProtectedRoute>
+                  <CheckoutPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="pagos/:orderId"
+              element={
+                <ProtectedRoute>
+                  <PaymentPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="pagos/:orderId/comprobante"
+              element={
+                <ProtectedRoute>
+                  <PaymentPage receipt />
+                </ProtectedRoute>
+              }
+            />
             <Route index element={<HomePage />} />
             <Route path="cursos" element={<CoursesPage />} />
             <Route path="cursos/:slug" element={<CoursePage />} />
@@ -74,6 +102,7 @@ createRoot(document.getElementById('root')).render(
             <Route path="cursos" element={<AdminCoursesPage />} />
             <Route path="horarios" element={<AdminSchedules />} />
             <Route path="reservas" element={<AdminReservations />} />
+            <Route path="pagos" element={<AdminPayments />} />
             <Route
               path="usuarios"
               element={

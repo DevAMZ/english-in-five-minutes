@@ -16,6 +16,10 @@ Verificadas 28 pruebas unitarias y HTTP y 26 de integración contra MySQL. La pr
 
 Checkout React, Openpay.js, antifraude, cargos sandbox por API, 3D Secure, consulta del cargo, notificaciones verificadas, idempotencia durable y conciliación. Calcular precios en el servidor y preservar sus valores históricos. Compras del alumno y comprobantes.
 
+Implementado y verificado: migraciones 006–008, checkout propio, retorno 3D Secure, confirmación transaccional de inscripciones, casos en revisión, historial paginado, panel de pagos y comprobantes imprimibles. Aprobadas 35 pruebas unitarias y HTTP y 41 de integración. Completado un pago real de prueba de $1.00 MXN en sandbox con tokenización desde el navegador, simulador bancario y verificación posterior. El webhook está probado localmente con autenticación y consulta del proveedor; su alta real requiere un dominio HTTPS público. Los cobros de producción están bloqueados.
+
+Quedan para un flujo administrativo posterior las resoluciones de revisión, los reembolsos y contracargos. Sus reglas se deben aprobar antes de implementarlas.
+
 ## Cuarta etapa: experiencia y publicación
 
 Rutas de aprendizaje y progreso, contenido adicional del sitio, indicadores de compras, pruebas de recorridos completos y despliegue. Conectar el repositorio remoto, Netlify para React y alojamiento para Moleculer/MySQL. Configurar SMTP real, HTTPS y copias de seguridad.
