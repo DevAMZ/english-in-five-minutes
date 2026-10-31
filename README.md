@@ -76,7 +76,7 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 
 ## Git y despliegue
 
-El repositorio local está inicializado en Git; la preparación de MySQL remoto se desarrolla en `feature/cloud-mysql`. Las ramas usan `feature/`, `fix/` o `docs/`, según el trabajo. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
+El repositorio local está inicializado en Git; la preparación del API en Alwaysdata se desarrolla en `feature/alwaysdata-deploy`. Las ramas usan `feature/`, `fix/` o `docs/`, según el trabajo. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
 
 Netlify alojará el frontend compilado mediante `netlify.toml`; puede utilizar su dirección gratuita `netlify.app`. Moleculer y MySQL necesitan alojamiento aparte. Antes de publicar se debe configurar HTTPS, el origen permitido, SMTP y los secretos del servidor, y comprobar que el alojamiento del API permita SMTP saliente. Los enlaces de recuperación usan APP_URL. También hay que verificar cookies, CORS y el recorrido completo publicado.
 
@@ -85,6 +85,8 @@ Consulta [la arquitectura](docs/ARQUITECTURA.md) y [las etapas pendientes](docs/
 La propuesta gratuita para el portafolio es Netlify Free para React, Alwaysdata Free para Moleculer y Aiven MySQL Free para los procedimientos, conservando Gmail. Consulta [compatibilidad, límites y preparación pendiente](docs/ALOJAMIENTO_GRATUITO.md). Alwaysdata Free solo admite uso personal sin ventas reales; la aplicación se mantendrá en sandbox durante las demostraciones. El despliegue aún no está realizado.
 
 Los planes gratuitos de Aiven y Alwaysdata ya fueron confirmados por el usuario. MySQL 8.4.11 de Aiven está conectado con TLS, 16 migraciones aplicadas, usuario de aplicación limitado a `EXECUTE`, superadministrador y tres cursos publicados. Las 72 pruebas de integración también pasaron en Aiven. Consulta [la configuración separada y la verificación](docs/CONFIGURACION_AIVEN.md). El API en Alwaysdata y el frontend en Netlify siguen pendientes de publicación.
+
+El API ya está preparado en Alwaysdata: código, dependencias, configuración privada y conexiones reales a MySQL y Gmail comprobadas. También pasaron las 64 pruebas unitarias/HTTP en Node.js 24 y el diagnóstico HTTP interno con Moleculer. Falta activar el sitio Node.js en el panel y conectar Netlify. Consulta [el estado del despliegue y los pasos pendientes](docs/DESPLIEGUE_ALWAYSDATA.md).
 
 Para administrar clases y apartados, consulta [Horarios, cupos y reservas](docs/HORARIOS_RESERVAS.md).
 

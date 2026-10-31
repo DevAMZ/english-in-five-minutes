@@ -191,3 +191,15 @@ Suite local: **64 pruebas unitarias y HTTP + 72 de integración = 136**, todas a
 Conexión remota administrativa con TLS activo. Aplicadas las 16 migraciones y las semillas, y verificado `db:check:aiven` con la cuenta de ejecución. La base remota tiene un superadministrador activo y tres cursos publicados. Se comprobó que el usuario de aplicación reciba `ER_TABLEACCESS_DENIED_ERROR` al consultar `users` directamente.
 
 Recorrido adicional con una instancia temporal local de Moleculer conectada a la base real de Aiven: inicio de sesión del superadministrador recién creado, dashboard, catálogo con acentos y cierre de sesión, todos correctos por HTTP. La sesión se revocó y la instancia se cerró. No se enviaron correos ni se hicieron cargos reales durante esta comprobación. El `.env` local, las cuentas locales y las migraciones existentes se conservaron. Alwaysdata y Netlify siguen pendientes de despliegue y verificación.
+
+## Compatibilidad del API en Alwaysdata
+
+Se verificó la huella ED25519 del servidor contra el panel y se accedió por la clave exclusiva del proyecto. Se subió el código 36d5619 a una carpeta privada, se instalaron 125 paquetes del API desde el archivo de bloqueo y se preparó una configuración de ejecución sin credenciales administrativas ni semillas. Los archivos privados tienen permisos restringidos y están fuera de `www`.
+
+Las **64 pruebas unitarias y HTTP pasaron en Alwaysdata con Node.js 24.22.1**, de forma secuencial y con proveedores simulados. El diagnóstico real de MySQL desde el alojamiento pasó con la cuenta limitada y TLS. Gmail también aceptó la conexión cifrada y la autenticación desde Alwaysdata; no se envió ningún correo.
+
+Una instancia temporal de Moleculer en modo producción comprobó por HTTP interno la salud de Aiven, el catálogo paginado con acentos, el rechazo del panel sin sesión y de un origen ajeno, y la configuración pública de Google. La instancia se cerró al terminar. La instalación ocupa 53 MB; el diagnóstico conjunto registró aproximadamente 123 MB de RSS. No es una prueba de carga.
+
+El comando de arranque definitivo también se ejecutó con HOST de loopback y un puerto de prueba: el endpoint de salud confirmó MySQL conectado. La instancia se cerró mediante SIGTERM. Todavía falta configurar el supervisor del sitio con la dirección y el puerto asignados por Alwaysdata.
+
+Pendientes la activación del sitio Node.js en el panel, la URL final de Netlify, el proxy y los recorridos públicos de sesión, Google, recuperación y pagos. La conectividad SMTP autenticada no sustituye la prueba de entrega con el enlace final. Detalles en [el despliegue de Alwaysdata](DESPLIEGUE_ALWAYSDATA.md).
