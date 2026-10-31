@@ -32,4 +32,6 @@ Rutas de aprendizaje y progreso, contenido adicional del sitio, indicadores de c
 
 Corregido el límite de preparación de Google: las recargas reutilizan el desafío vigente del navegador sin gastar intentos adicionales ni renovar su vencimiento. La emisión nueva, el acceso, la vinculación y la comprobación de contraseña mantienen sus controles. Migración 015 aplicada. Suite vigente: 56 pruebas unitarias/HTTP y 69 de integración. Se comprobó que la configuración pública solo entregue enabled/clientId y que ese identificador por sí solo no permita iniciar sesión.
 
+La regla se sustituyó después con aprobación del usuario: las tres operaciones POST de Google comparten un límite técnico de 60 solicitudes por IP y minuto, sin los bloqueos anteriores de cinco solicitudes en quince minutos. Se conserva la protección de cinco contraseñas incorrectas y todas las comprobaciones de identidad. Migración 016 aplicada, backend reiniciado y vinculación real confirmada por el usuario. Suite vigente: 56 pruebas unitarias/HTTP y 72 de integración.
+
 No se da por completada una etapa porque su interfaz exista: se comprueba también su persistencia, permisos y manejo de errores.

@@ -17,6 +17,7 @@ export const procedures = Object.freeze({
   sp_google_signin: 7,
   sp_google_link: 6,
   sp_google_status: 1,
+  sp_google_request_limit: 1,
   sp_user_profile: 4,
   sp_users_list: 4,
   sp_user_access: 4,

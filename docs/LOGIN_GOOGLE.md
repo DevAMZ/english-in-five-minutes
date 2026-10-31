@@ -61,7 +61,13 @@ El servidor genera un desafío de cinco minutos. Guarda únicamente hashes del n
 
 La credencial de Google permanece solo en memoria mientras se completa un nombre faltante. El desafío todavía no está consumido durante ese formulario. Se consume una sola vez cuando la transacción termina con un acceso o una vinculación correctos. Expira a los cinco minutos aunque el ID token dure más. Una página abierta durante más tiempo debe preparar otro intento. Al recargar login o cambiar a registro se recupera el mismo desafío de acceso si sigue vigente y sin consumir; no se renueva su fecha ni la cookie. Para ese acceso el nonce se deriva de la cookie HttpOnly aleatoria mediante SHA-256 con un prefijo específico, y en MySQL siguen guardándose solo hashes. La vinculación siempre requiere una confirmación nueva de contraseña; no se reutiliza mediante este mecanismo.
 
-Las sesiones propias conservan ocho horas de vigencia y cookies HttpOnly. No se guardan tokens de Google en localStorage ni se mantienen refresh tokens. Se limitan a cinco emisiones nuevas de desafío por IP y ventana de quince minutos; recuperar uno vigente no consume otra emisión. La verificación de acceso y la vinculación conservan sus propios límites de cinco solicitudes por IP cada quince minutos; la comprobación de contraseña utiliza además los límites de fallos existentes. React comparte una petición de preparación mientras está en curso y permite recibir su cookie aunque se desmonte el componente, evitando intentos duplicados o desafíos sin cookie por navegación.
+Las sesiones propias conservan ocho horas de vigencia y cookies HttpOnly. No se guardan tokens de Google en localStorage ni se mantienen refresh tokens. Las tres operaciones POST de Google —preparar el desafío, iniciar sesión y vincular— comparten un presupuesto técnico de **60 solicitudes por IP en una ventana de 60 segundos**. Se cuenta cada petición, incluida la recuperación de un desafío vigente. La solicitud 61 se rechaza con un mensaje que indica los segundos restantes y la cabecera Retry-After. Consultar configuración y estado mediante GET no consume ese presupuesto.
+
+Se retiraron los tres límites de cinco solicitudes por quince minutos de Google; los registros anteriores ya no participan, aunque permanezcan en la tabla. Los accesos correctos y las preparaciones con contraseña correcta no generan un bloqueo de quince minutos. La confirmación de contraseña conserva los controles existentes de cinco fallos por cuenta o IP en quince minutos; no se borran los fallos al cambiar esta política. Las validaciones de credencial, nonce, sesión, actividad, correo y permisos siguen siendo obligatorias.
+
+El procedimiento sp_google_request_limit incrementa y consulta el contador dentro de una transacción, para admitir exactamente las primeras 60 solicitudes incluso con concurrencia. La ventana se inicia con la primera petición y se renueva al transcurrir 60 segundos; el contador se satura en 61 para evitar desbordamientos. Los distintos orígenes de IP tienen contadores independientes. Detrás de un proxy, antes de desplegar, debe configurarse de forma segura cómo identificar la IP real: no se confía automáticamente en cabeceras aportadas por cualquier cliente.
+
+React comparte una petición de preparación mientras está en curso y permite recibir su cookie aunque se desmonte el componente, evitando peticiones duplicadas o desafíos sin cookie por navegación. La recuperación del desafío no renueva su vencimiento de cinco minutos.
 
 Migraciones nuevas:
 
@@ -69,6 +75,7 @@ Migraciones nuevas:
 - `013_google_procedures.sql`: emisión/consulta de desafíos, estado de cuenta, acceso, vinculación y estado del método de acceso.
 - `014_google_challenge_lock_order.sql`: completa la limpieza acotada antes de bloquear usuarios para conservar un orden de bloqueos consistente.
 - `015_google_challenge_remaining_time.sql`: devuelve la vigencia restante del desafío para recuperarlo sin extender su vencimiento.
+- `016_google_request_limit.sql`: contador transaccional compartido de 60 POST de Google por IP y minuto, con tiempo de espera restante.
 
 Todas las operaciones de la aplicación se realizan mediante procedimientos parametrizados y la cuenta de ejecución conserva permiso EXECUTE. La creación de usuario, la identidad, la sesión y el consumo del desafío se confirman en una transacción. Un bloqueo por identidad y las claves únicas impiden duplicar cuentas en accesos simultáneos. La limpieza de desafíos elimina como máximo 100 registros vencidos por emisión.
 

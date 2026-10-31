@@ -49,6 +49,7 @@ export default {
     googleChallenge: {
       async handler(ctx) {
         this.requireGoogle();
+        await this.googleRequestLimit(ctx);
         const data = validate(googleChallengeSchema, ctx.params);
         if (data.purpose === 'login') {
           if (ctx.meta.user)
@@ -72,9 +73,6 @@ export default {
               return { nonce, expiresIn: challenge.expires_in, clientId: config.googleClientId };
           }
         }
-        // Solo una emisión nueva consume cuota. Mostrar de nuevo el botón utiliza
-        // el desafío vigente; las verificaciones de acceso mantienen su propio límite.
-        await this.requestLimit(ctx, 'google-challenge', 5, 900);
         let userId = null,
           verifiedHash = null,
           session = null;
@@ -129,10 +127,10 @@ export default {
     googleLogin: {
       async handler(ctx) {
         this.requireGoogle();
+        await this.googleRequestLimit(ctx);
         if (ctx.meta.user)
           throw fail('Vincula Google desde Mi cuenta.', 409, 'GOOGLE_LINK_REQUIRED');
         const data = validate(googleCredentialSchema, ctx.params);
-        await this.requestLimit(ctx, 'google-login', 5, 900);
         const { identity, browser } = await this.googleIdentity(ctx, data.credential, 'login');
         const state = first(
           await call(ctx, 'sp_google_account_state', [identity.sub, identity.email]),
@@ -181,9 +179,9 @@ export default {
     googleLink: {
       async handler(ctx) {
         this.requireGoogle();
+        await this.googleRequestLimit(ctx);
         const user = requireRole(ctx);
         const data = validate(googleCredentialSchema, ctx.params);
-        await this.requestLimit(ctx, 'google-link', 5, 900);
         const { identity, browser } = await this.googleIdentity(ctx, data.credential, 'link');
         await call(ctx, 'sp_google_link', [
           hash(identity.nonce),
@@ -298,6 +296,21 @@ export default {
     },
   },
   methods: {
+    async googleRequestLimit(ctx) {
+      const result = first(
+        await call(ctx, 'sp_google_request_limit', [hash(`google-post:${ctx.meta.ip}`)]),
+      );
+      if (!result.allowed) {
+        const seconds = Math.max(1, Math.min(60, Number(result.retry_after) || 60));
+        const error = fail(
+          `Demasiadas solicitudes de Google. Vuelve a intentarlo en ${seconds} ${seconds === 1 ? 'segundo' : 'segundos'}.`,
+          429,
+          'GOOGLE_RATE_LIMITED',
+        );
+        error.data = { retryAfter: seconds };
+        throw error;
+      }
+    },
     requireGoogle() {
       if (!googleClientIdPattern.test(config.googleClientId))
         throw fail(

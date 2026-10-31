@@ -111,6 +111,9 @@ export default {
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff',
+        ...(error.type === 'GOOGLE_RATE_LIMITED' && Number.isInteger(error.data?.retryAfter)
+          ? { 'Retry-After': String(Math.max(1, Math.min(60, error.data.retryAfter))) }
+          : {}),
       });
       res.end(
         JSON.stringify({

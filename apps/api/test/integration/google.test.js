@@ -157,7 +157,7 @@ test('HTTP y Google: registro sin contraseña, alumno, cookie de sesión y acces
   );
 });
 
-test('Recargar el botón reutiliza el desafío del navegador sin gastar intentos ni extender su vencimiento', async (t) => {
+test('Recargar el botón reutiliza el desafío sin extender su vencimiento y solo consume el presupuesto técnico', async (t) => {
   const browser = await start(t),
     client = browser();
   const nonce = await client.challenge();
@@ -176,9 +176,9 @@ test('Recargar el botón reutiliza el desafío del navegador sin gastar intentos
     assert.equal(client.cookies.get('eifm_google'), binding);
   }
   const [[counter]] = await admin.execute('SELECT hits FROM request_limits WHERE scope_hash = ?', [
-    hash('google-challenge:127.0.0.1'),
+    hash('google-post:127.0.0.1'),
   ]);
-  assert.equal(counter.hits, 1);
+  assert.equal(counter.hits, 13);
   const credential = tokens.issue({
     sub: 'reload-google',
     email: 'reload-google@example.invalid',
@@ -342,17 +342,131 @@ test('HTTP: nonce ligado al navegador, propósito, consumo único, origen permit
   assert.equal((await browser().request('/auth/google/link', { credential })).status, 401);
 });
 
-test('HTTP: los tokens inválidos no filtran la credencial y los intentos están limitados', async (t) => {
+test('HTTP: las tres operaciones Google comparten 60 solicitudes por minuto y devuelven la espera correcta', async (t) => {
   const browser = await start(t),
     client = browser(),
     nonce = await client.challenge();
   const credential = tokens.issue({ aud: 'attacker-client', nonce });
-  for (let index = 0; index < 5; index++) {
+  for (let index = 0; index < 20; index++) {
     const result = await client.request('/auth/google/login', { credential });
     assert.equal(result.status, 400);
     assert.equal(JSON.stringify(result.data).includes(credential), false);
   }
-  assert.equal((await client.request('/auth/google/login', { credential })).status, 429);
+  for (let index = 0; index < 19; index++)
+    assert.equal((await client.request('/auth/google/link', { credential })).status, 401);
+  for (let index = 0; index < 20; index++) assert.equal(await client.challenge(), nonce);
+  const limited = await client.request('/auth/google/challenge', { purpose: 'login' });
+  assert.equal(limited.status, 429);
+  assert.equal(limited.data.type, 'GOOGLE_RATE_LIMITED');
+  assert.ok(Number(limited.headers.get('retry-after')) >= 1);
+  assert.ok(Number(limited.headers.get('retry-after')) <= 60);
+  assert.ok(!limited.data.message.includes('15 minutos'));
+  assert.equal((await client.request('/auth/google/config')).status, 200);
+  await admin.execute(
+    'UPDATE request_limits SET window_start = UTC_TIMESTAMP() - INTERVAL 61 SECOND WHERE scope_hash = ?',
+    [hash('google-post:127.0.0.1')],
+  );
+  assert.equal(await client.challenge(), nonce);
+});
+
+test('Vincular y entrar más de cinco veces funciona aunque los tres contadores anteriores estén bloqueados', async (t) => {
+  const email = 'legacy-google-limit@example.invalid',
+    id = await createUser(email);
+  for (const action of ['google-challenge', 'google-login', 'google-link'])
+    await admin.execute(
+      'INSERT INTO request_limits(scope_hash, hits, window_start) VALUES(?, 99, UTC_TIMESTAMP())',
+      [hash(`${action}:127.0.0.1`)],
+    );
+  const browser = await start(t),
+    owner = browser();
+  assert.equal((await owner.request('/auth/login', { email, password })).status, 200);
+  let nonce;
+  for (let index = 0; index < 8; index++) nonce = await owner.challenge('link', password);
+  const linked = await owner.request('/auth/google/link', {
+    credential: tokens.issue({ sub: 'legacy-limit-identity', email, nonce }),
+  });
+  assert.equal(linked.status, 200);
+  assert.equal((await procedure('sp_google_status', [id])).linked, 1);
+  for (let index = 0; index < 7; index++) {
+    const signed = await browser().google({ sub: 'legacy-limit-identity', email });
+    assert.equal(signed.status, 200);
+    assert.equal(signed.data.user.id, id);
+  }
+  const [[failures]] = await admin.execute(
+    'SELECT COUNT(*) AS total FROM auth_failures WHERE scope_hash = ?',
+    [hash(`account:${email}`)],
+  );
+  assert.equal(failures.total, 0);
+  const [legacy] = await admin.execute(
+    'SELECT hits FROM request_limits WHERE scope_hash IN (?, ?, ?)',
+    ['google-challenge', 'google-login', 'google-link'].map((action) =>
+      hash(`${action}:127.0.0.1`),
+    ),
+  );
+  assert.ok(legacy.every((row) => row.hits === 99));
+});
+
+test('La vinculación sigue bloqueada después de cinco contraseñas incorrectas aunque no se alcance el límite técnico', async (t) => {
+  const email = 'google-password-protection@example.invalid';
+  await createUser(email);
+  const browser = await start(t),
+    owner = browser();
+  assert.equal((await owner.request('/auth/login', { email, password })).status, 200);
+  for (let index = 0; index < 5; index++) {
+    const response = await owner.request('/auth/google/challenge', {
+      purpose: 'link',
+      password: 'contraseña incorrecta',
+    });
+    assert.equal(response.status, 400);
+    assert.equal(response.data.type, 'INVALID_CREDENTIALS');
+  }
+  const blocked = await owner.request('/auth/google/challenge', { purpose: 'link', password });
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.data.type, 'RATE_LIMITED');
+  assert.match(blocked.data.message, /15 minutos/);
+  const [[traffic]] = await admin.execute('SELECT hits FROM request_limits WHERE scope_hash = ?', [
+    hash('google-post:127.0.0.1'),
+  ]);
+  assert.equal(traffic.hits, 6);
+});
+
+test('El procedimiento técnico admite exactamente 60 solicitudes concurrentes, aísla IP y renueva la ventana', async () => {
+  const scope = hash('google-post:concurrent-ip');
+  const results = [];
+  for (let batch = 0; batch < 2; batch++)
+    results.push(
+      ...(await Promise.all(
+        Array.from({ length: 40 }, () => procedure('sp_google_request_limit', [scope])),
+      )),
+    );
+  assert.equal(results.filter((row) => row.allowed).length, 60);
+  assert.equal(results.filter((row) => !row.allowed).length, 20);
+  assert.ok(
+    results
+      .filter((row) => !row.allowed)
+      .every((row) => row.retry_after >= 1 && row.retry_after <= 60),
+  );
+  const [[stored]] = await admin.execute('SELECT hits FROM request_limits WHERE scope_hash = ?', [
+    scope,
+  ]);
+  assert.equal(stored.hits, 61);
+  assert.equal(
+    (await procedure('sp_google_request_limit', [hash('google-post:different-ip')])).allowed,
+    1,
+  );
+  await admin.execute(
+    'UPDATE request_limits SET window_start = UTC_TIMESTAMP() - INTERVAL 61 SECOND WHERE scope_hash = ?',
+    [scope],
+  );
+  assert.deepEqual(await procedure('sp_google_request_limit', [scope]), {
+    allowed: 1,
+    retry_after: 0,
+  });
+  await assert.rejects(
+    () => procedure('sp_google_request_limit', ["' OR 1=1 --"]),
+    (error) => error.sqlMessage === 'VALIDATION',
+  );
+  assert.equal((await procedure('sp_health', [])).healthy, 1);
 });
 
 test('Procedimientos: vencimiento, propósito, inyección SQL y reutilización del desafío', async () => {
