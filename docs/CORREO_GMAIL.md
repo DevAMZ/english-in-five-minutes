@@ -32,7 +32,7 @@ El ejemplo es una plantilla: reemplaza el correo y la contraseña por tus valore
 
 Como alternativa, Gmail acepta el puerto 587 con `SMTP_SECURE=false`: se exige STARTTLS antes de autenticar. No se deshabilita la validación de certificados.
 
-Mientras preparas las credenciales puedes conservar `MAIL_TRANSPORT=file`. Para activar los envíos, cambia a `smtp` y reinicia el API. En la instalación personal ya se comprobó la autenticación con Gmail y se activó SMTP. No se cambia de transporte automáticamente si Gmail falla.
+Mientras preparas las credenciales puedes conservar `MAIL_TRANSPORT=file`. Para activar los envíos, cambia a `smtp` y reinicia el API. En la instalación personal ya se comprobó la autenticación con Gmail y se activó SMTP; el usuario confirmó que recibió el correo real y cambió la contraseña desde el enlace. No se cambia de transporte automáticamente si Gmail falla.
 
 ## 3. Comprobar sin enviar mensajes
 
