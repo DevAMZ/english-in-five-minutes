@@ -76,11 +76,13 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 
 ## Git y despliegue
 
-El repositorio local está inicializado en Git; esta etapa se desarrolla en `codex/google-traffic-limit`. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
+El repositorio local está inicializado en Git; la revisión de alojamiento se desarrolla en `docs/free-hosting-options`. Las ramas usan `feature/`, `fix/` o `docs/`, según el trabajo. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
 
 Netlify alojará el frontend compilado mediante `netlify.toml`; puede utilizar su dirección gratuita `netlify.app`. Moleculer y MySQL necesitan alojamiento aparte. Antes de publicar se debe configurar HTTPS, el origen permitido, SMTP y los secretos del servidor, y comprobar que el alojamiento del API permita SMTP saliente. Los enlaces de recuperación usan APP_URL. También hay que verificar cookies, CORS y el recorrido completo publicado.
 
 Consulta [la arquitectura](docs/ARQUITECTURA.md) y [las etapas pendientes](docs/ROADMAP.md).
+
+La propuesta gratuita para el portafolio es Netlify Free para React, Alwaysdata Free para Moleculer y Aiven MySQL Free para los procedimientos, conservando Gmail. Consulta [compatibilidad, límites y preparación pendiente](docs/ALOJAMIENTO_GRATUITO.md). Alwaysdata Free solo admite uso personal sin ventas reales; la aplicación se mantendrá en sandbox durante las demostraciones. El despliegue aún no está realizado.
 
 Para administrar clases y apartados, consulta [Horarios, cupos y reservas](docs/HORARIOS_RESERVAS.md).
 
