@@ -18,6 +18,7 @@ export const config = Object.freeze({
   cookieName: production ? '__Host-eifm_session' : 'eifm_session',
   mailDirectory: path.join(projectRoot, '.local', 'mail'),
   googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
+  netlifyProxySecret: process.env.NETLIFY_PROXY_SECRET || '',
   openpay: {
     merchantId: process.env.OPENPAY_MERCHANT_ID || '',
     publicKey: process.env.OPENPAY_PUBLIC_KEY || '',
@@ -43,6 +44,10 @@ export const config = Object.freeze({
     ...databaseTls(process.env, path.dirname(environmentFile)),
   },
 });
+
+if (config.netlifyProxySecret && Buffer.byteLength(config.netlifyProxySecret, 'utf8') < 32) {
+  throw new Error('NETLIFY_PROXY_SECRET debe contener al menos 32 bytes aleatorios.');
+}
 
 if (production && (!process.env.DB_PASSWORD || !config.appUrl.startsWith('https://'))) {
   throw new Error('Configura DB_PASSWORD y APP_URL con HTTPS para producción.');

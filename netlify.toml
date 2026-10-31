@@ -2,9 +2,21 @@
   command = "npm run build"
   publish = "apps/web/dist"
 
+[build.environment]
+  NODE_VERSION = "24"
+  VITE_API_BASE = "/api"
+
+[[redirects]]
+  from = "/api/*"
+  to = "https://englishinfiveminutes.alwaysdata.net/api/:splat"
+  status = 200
+  force = true
+  signed = "NETLIFY_PROXY_SECRET"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
 
-# El API de Moleculer se aloja por separado. Define VITE_API_BASE en Netlify.
+# React usa /api en su propio dominio; Netlify reenvía las solicitudes al servidor.
+# Configura NETLIFY_PROXY_SECRET como variable privada de Netlify con alcance Runtime.

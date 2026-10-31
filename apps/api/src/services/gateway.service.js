@@ -2,6 +2,7 @@ import ApiGateway from 'moleculer-web';
 import { config } from '../config.js';
 import { hash, sessionToken } from '../lib/security.js';
 import { fail } from '../lib/errors.js';
+import { requestIp } from '../lib/proxy-ip.js';
 
 export default {
   name: 'gateway',
@@ -92,7 +93,10 @@ export default {
             throw fail('El origen de la solicitud no está permitido.', 403, 'ORIGIN_NOT_ALLOWED');
           }
           ctx.meta.cookie = req.headers.cookie || '';
-          ctx.meta.ip = req.socket.remoteAddress || 'unknown';
+          ctx.meta.ip = await requestIp(req, {
+            secret: config.netlifyProxySecret,
+            origin: config.origin,
+          });
           const token = sessionToken(ctx);
           if (/^[a-f0-9]{64}$/.test(token)) {
             const sets = await ctx.call('db.procedure', {

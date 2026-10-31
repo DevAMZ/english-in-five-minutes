@@ -71,12 +71,12 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 - Implementada la resolución de revisiones: reasignación con cupo, precio e historial conservados; reembolso total sandbox por superadministrador; motivo, responsable y fechas; una resolución durable por pago.
 - Correo con Gmail por SMTP cifrado, remitente derivado de la cuenta, comprobación de conexión sin mensajes y errores sanitizados. En la instalación personal ya está activo; el usuario confirmó la recepción real del correo y el cambio de contraseña. En una instalación nueva se configura la cuenta y su contraseña de aplicación. Resend conserva su adaptador HTTPS con idempotencia como alternativa opcional.
 - Acceso con Google: botón oficial, registro de alumnos, vinculación con contraseña actual, nonce de un solo uso y sesiones propias. El usuario confirmó la vinculación de su cuenta existente y el inicio de sesión real con Google en local. En instalaciones nuevas se configura GOOGLE_CLIENT_ID.
-- Verificado contra MySQL 8.0.46: 64 pruebas unitarias y HTTP, más 72 de integración. También se completaron un pago de prueba con 3D Secure y la devolución total de $1.00 MXN con el proveedor sandbox real. Consulta [los resultados](docs/VERIFICACION.md).
+- Verificado contra MySQL 8.0.46: 71 pruebas unitarias y HTTP, más 72 de integración. También se completaron un pago de prueba con 3D Secure y la devolución total de $1.00 MXN con el proveedor sandbox real. Consulta [los resultados](docs/VERIFICACION.md).
 - Semillas y panel personal verificados: un superadministrador activo y tres cursos publicados. En una instalación nueva, completa `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `apps/api/.env` y ejecuta `npm run db:seed`. Las pruebas usan cuentas temporales independientes.
 
 ## Git y despliegue
 
-El repositorio local está inicializado en Git; la preparación del API en Alwaysdata se desarrolla en `feature/alwaysdata-deploy`. Las ramas usan `feature/`, `fix/` o `docs/`, según el trabajo. Todavía no tiene remoto en GitHub: hay que crear el repositorio en tu cuenta y añadir su URL. No subas `.env` ni credenciales.
+El repositorio local está inicializado en Git; la preparación de Netlify se desarrolla en `feature/netlify-deploy`. Las ramas usan `feature/`, `fix/` o `docs/`, según el trabajo. La cuenta confirmada por el usuario para el repositorio remoto es `DevAMZ`. No subas `.env`, archivos de `.local` ni credenciales.
 
 Netlify alojará el frontend compilado mediante `netlify.toml`; puede utilizar su dirección gratuita `netlify.app`. Moleculer y MySQL necesitan alojamiento aparte. Antes de publicar se debe configurar HTTPS, el origen permitido, SMTP y los secretos del servidor, y comprobar que el alojamiento del API permita SMTP saliente. Los enlaces de recuperación usan APP_URL. También hay que verificar cookies, CORS y el recorrido completo publicado.
 
@@ -87,6 +87,8 @@ La propuesta gratuita para el portafolio es Netlify Free para React, Alwaysdata 
 Los planes gratuitos de Aiven y Alwaysdata ya fueron confirmados por el usuario. MySQL 8.4.11 de Aiven está conectado con TLS, 16 migraciones aplicadas, usuario de aplicación limitado a `EXECUTE`, superadministrador y tres cursos publicados. Las 72 pruebas de integración también pasaron en Aiven. Consulta [la configuración separada y la verificación](docs/CONFIGURACION_AIVEN.md).
 
 El API ya está publicado en Alwaysdata: código, dependencias, configuración privada y conexiones reales a MySQL y Gmail comprobadas. También pasaron las 64 pruebas unitarias/HTTP en Node.js 24. Por HTTPS público se verificaron salud, catálogo, login, cookie segura, dashboard, logout y rechazo de la sesión revocada. Falta conectar Netlify y comprobar los recorridos desde el navegador del sitio final. Consulta [el estado del despliegue y los pasos pendientes](docs/DESPLIEGUE_ALWAYSDATA.md).
+
+React está preparado para usar `/api` a través del proxy firmado de Netlify, conservando las credenciales del API en Alwaysdata y los límites existentes por IP verificada. Consulta [la importación y configuración de Netlify](docs/DESPLIEGUE_NETLIFY.md).
 
 Para administrar clases y apartados, consulta [Horarios, cupos y reservas](docs/HORARIOS_RESERVAS.md).
 

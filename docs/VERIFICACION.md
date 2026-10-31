@@ -211,3 +211,11 @@ El usuario guardó el sitio 1095314 como Node.js 24, con el comando preparado y 
 Recorrido con el superadministrador remoto por HTTPS: login HTTP 200, cookie `__Host-eifm_session` con HttpOnly, Secure y Path=/; sesión y dashboard HTTP 200; logout HTTP 200 y rechazo HTTP 401 al reutilizar la cookie revocada. La configuración de Google entregó exactamente enabled/clientId y un POST con origen ajeno fue rechazado con HTTP 403. No se imprimieron contraseñas ni cookies, y la sesión de comprobación quedó revocada.
 
 Continúan pendientes Netlify, los orígenes definitivos, la identificación fiable de IP detrás de los proxies y las pruebas desde el navegador del frontend, incluida la entrega de correos con enlaces finales, Google real y Openpay sandbox desde ese origen.
+
+## Preparación del proxy de Netlify
+
+Añadida una reescritura `/api/*` al API de Alwaysdata antes de la ruta general de React, con firma de Netlify mediante un secreto privado. El gateway verifica HS256 con jose, emisor, vencimiento, sitio y contexto antes de usar la IP enviada por Netlify. Las cabeceras sin firma conservan la IP del socket; las firmas inválidas se rechazan sin mostrar tokens. Los límites y los procedimientos almacenados existentes no se modificaron.
+
+Suite local: **71 pruebas unitarias y HTTP + 72 de integración = 143**, todas aprobadas. Las siete pruebas nuevas cubren firmas válidas y falsas, otras claves y algoritmos, emisor, sitio, contexto, vencimiento, IP inválida y propagación real de la IP a una acción del gateway. Compilación de React y formato correctos. Se revisaron los 20 commits previos sin detectar credenciales del entorno ni patrones de claves privadas.
+
+La firma real de Netlify y los recorridos desde su dominio todavía requieren comprobación con el proyecto publicado y su URL definitiva. Consulta [el despliegue de Netlify](DESPLIEGUE_NETLIFY.md).
