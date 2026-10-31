@@ -1,10 +1,11 @@
-import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mailSettings, assertMailReady } from './lib/mail-settings.js';
+import { loadApiEnvironment } from './lib/environment.js';
+import { databaseTls } from './lib/database-tls.js';
 
 export const projectRoot = fileURLToPath(new URL('../../../', import.meta.url));
-dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)), quiet: true });
+const environmentFile = loadApiEnvironment(fileURLToPath(new URL('../', import.meta.url)));
 
 const production = process.env.NODE_ENV === 'production';
 export const config = Object.freeze({
@@ -39,7 +40,7 @@ export const config = Object.freeze({
     waitForConnections: true,
     queueLimit: 50,
     connectTimeout: 5000,
-    ...(process.env.DB_TLS === 'true' ? { ssl: { rejectUnauthorized: true } } : {}),
+    ...databaseTls(process.env, path.dirname(environmentFile)),
   },
 });
 

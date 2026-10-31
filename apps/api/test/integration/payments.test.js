@@ -11,6 +11,7 @@ import { executeProcedure, first } from '../../src/repositories/procedures.js';
 import { createDatabasePool } from '../../src/repositories/pool.js';
 import { createBroker } from '../../src/broker.js';
 import { OpenpayError } from '../../src/lib/openpay.js';
+import { testAccount } from '../support/mysql-account.js';
 
 const suffix = randomBytes(6).toString('hex'),
   database = `eifm_test_${suffix}`,
@@ -118,11 +119,9 @@ before(async () => {
       await admin.query(statement);
   }
   await admin.query(
-    `CREATE USER ${mysql.escape(username)}@'localhost' IDENTIFIED BY ${mysql.escape(runtimeConfig.password)}`,
+    `CREATE USER ${testAccount(username)} IDENTIFIED BY ${mysql.escape(runtimeConfig.password)}`,
   );
-  await admin.query(
-    `GRANT EXECUTE ON ${mysql.escapeId(database)}.* TO ${mysql.escape(username)}@'localhost'`,
-  );
+  await admin.query(`GRANT EXECUTE ON ${mysql.escapeId(database)}.* TO ${testAccount(username)}`);
   runtime = await mysql.createConnection(runtimeConfig);
   await runtime.execute('CALL sp_connection_configure()');
   pool = createDatabasePool({ ...runtimeConfig, connectionLimit: 10, queueLimit: 100 });
@@ -150,7 +149,7 @@ after(async () => {
     if (!/^eifm_test_[a-f0-9]{12}$/.test(database) || !/^eifm_test_[a-f0-9]{12}$/.test(username))
       throw new Error('Recurso temporal inesperado.');
     await admin.query(`DROP DATABASE IF EXISTS ${mysql.escapeId(database)}`);
-    await admin.query(`DROP USER IF EXISTS ${mysql.escape(username)}@'localhost'`);
+    await admin.query(`DROP USER IF EXISTS ${testAccount(username)}`);
     await admin.end();
   }
 });

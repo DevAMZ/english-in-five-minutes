@@ -13,6 +13,7 @@ import { createBroker } from '../../src/broker.js';
 import { createDatabasePool } from '../../src/repositories/pool.js';
 import { createResendClient } from '../../src/lib/resend.js';
 import { startSmtpServer, decodeQuotedPrintable } from '../support/smtp-server.js';
+import { testAccount } from '../support/mysql-account.js';
 
 // Nunca usa DB_NAME para crear o borrar una base. Cada ejecución crea un nombre propio.
 const suffix = randomBytes(6).toString('hex'),
@@ -37,7 +38,7 @@ before(async () => {
     for (const statement of sqlStatements(await readFile(path.join(directory, file), 'utf8')))
       await admin.query(statement);
   }
-  const account = `${mysql.escape(username)}@'localhost'`;
+  const account = testAccount(username);
   await admin.query(`CREATE USER ${account} IDENTIFIED BY ${mysql.escape(runtimePassword)}`);
   await admin.query(`GRANT EXECUTE ON ${mysql.escapeId(database)}.* TO ${account}`);
   runtime = await mysql.createConnection({
@@ -76,7 +77,7 @@ after(async () => {
     if (!/^eifm_test_[a-f0-9]{12}$/.test(database) || !/^eifm_test_[a-f0-9]{12}$/.test(username))
       throw new Error('Nombre de prueba inesperado.');
     await admin.query(`DROP DATABASE IF EXISTS ${mysql.escapeId(database)}`);
-    await admin.query(`DROP USER IF EXISTS ${mysql.escape(username)}@'localhost'`);
+    await admin.query(`DROP USER IF EXISTS ${testAccount(username)}`);
     await admin.end();
   }
 });

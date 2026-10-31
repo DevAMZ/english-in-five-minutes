@@ -14,7 +14,21 @@ if (!/^[a-z][a-z0-9_]{0,62}$/.test(schema))
 
 let connection;
 try {
-  if (command === 'check') {
+  if (command === 'probe') {
+    connection = await mysql.createConnection({
+      ...config.db,
+      database: undefined,
+      user: process.env.DB_ADMIN_USER || 'root',
+      password: process.env.DB_ADMIN_PASSWORD || '',
+    });
+    const [[{ version }]] = await connection.query('SELECT VERSION() AS version');
+    const [status] = await connection.query("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
+    if (config.db.ssl && !status[0]?.Value)
+      throw new Error('MySQL no confirmó una conexión cifrada.');
+    console.log(
+      `Conexión administrativa correcta. MySQL ${version}. TLS: ${status[0]?.Value ? 'activo' : 'inactivo'}. No se modificaron datos.`,
+    );
+  } else if (command === 'check') {
     connection = await mysql.createConnection(config.db);
     await connection.execute('CALL sp_health()');
     console.log(
@@ -112,7 +126,7 @@ try {
         'Superadministrador inicial y cursos de ejemplo preparados. No se modifican contraseñas de cuentas existentes.',
       );
     }
-  } else throw new Error('Utiliza check, setup o seed.');
+  } else throw new Error('Utiliza probe, check, setup o seed.');
 } catch (error) {
   if (error.code === 'ECONNREFUSED')
     console.error(

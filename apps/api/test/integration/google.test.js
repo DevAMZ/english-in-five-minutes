@@ -6,6 +6,7 @@ import path from 'node:path';
 import mysql from 'mysql2/promise';
 import bcrypt from 'bcrypt';
 import { createGoogleTokens, testGoogleClientId } from '../support/google-tokens.js';
+import { testAccount } from '../support/mysql-account.js';
 
 process.env.GOOGLE_CLIENT_ID = testGoogleClientId;
 process.env.MAIL_TRANSPORT = 'file';
@@ -43,7 +44,7 @@ before(async () => {
   for (const file of (await readdir(directory)).filter((file) => file.endsWith('.sql')).sort())
     for (const statement of sqlStatements(await readFile(path.join(directory, file), 'utf8')))
       await admin.query(statement);
-  const account = `${mysql.escape(username)}@'localhost'`;
+  const account = testAccount(username);
   await admin.query(`CREATE USER ${account} IDENTIFIED BY ${mysql.escape(runtimeConfig.password)}`);
   await admin.query(`GRANT EXECUTE ON ${mysql.escapeId(database)}.* TO ${account}`);
   runtime = createDatabasePool(runtimeConfig);
@@ -59,7 +60,7 @@ after(async () => {
   if (admin) {
     if (!/^eifm_test_[a-f0-9]{12}$/.test(database)) throw new Error('Nombre de prueba inesperado.');
     await admin.query(`DROP DATABASE IF EXISTS ${mysql.escapeId(database)}`);
-    await admin.query(`DROP USER IF EXISTS ${mysql.escape(username)}@'localhost'`);
+    await admin.query(`DROP USER IF EXISTS ${testAccount(username)}`);
     await admin.end();
   }
 });

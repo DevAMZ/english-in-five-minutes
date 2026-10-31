@@ -179,3 +179,15 @@ Migración 016 aplicada en la base personal, db:check correcto y backend reinici
 Suite vigente: **56 pruebas unitarias y HTTP + 72 de integración = 128**, todas aprobadas. Las regresiones con MySQL temporal cubren contadores antiguos saturados en 99, ocho preparaciones con contraseña correcta, vinculación posterior y siete accesos válidos con la identidad vinculada. También comprueban que cinco contraseñas incorrectas bloqueen una sexta confirmación, aun con el presupuesto técnico disponible.
 
 La prueba HTTP combina solicitudes de las tres operaciones hasta 60 y comprueba el rechazo de la 61, Retry-After, mensaje correcto, disponibilidad de la configuración GET y recuperación al vencer la ventana. La prueba concurrente al procedimiento admite exactamente 60 de 80 solicitudes, rechaza las otras 20, mantiene el contador dentro de INT, aísla los contadores de IP diferentes, renueva la ventana y rechaza entradas SQL. Continúan pasando las pruebas de firma, audiencia, caducidad, nonce, sesión, CSRF, roles, duplicados, correo, reservas, pagos y reembolsos. Compilación y formato correctos.
+
+## Preparación de la conexión a Aiven
+
+El usuario mostró los planes gratuitos de Aiven MySQL 8.4 y Alwaysdata. Se añadió una selección explícita de archivo de entorno, sin recurrir al `.env` local cuando falla el archivo seleccionado. La configuración MySQL admite CA en PEM, validación de confianza e identidad y TLS 1.2 o posterior. Una CA ausente, vacía o dañada detiene la carga cuando está configurada.
+
+Se prepararon `.env.aiven` privado, plantilla sin secretos y comandos separados de diagnóstico, migración, comprobación, semillas y pruebas. El diagnóstico administrativo consulta la versión y el estado TLS sin modificar datos. Las cuentas temporales de integración respetan `DB_ACCOUNT_HOST`, conservando `localhost` en local y admitiendo `%` para el servicio remoto.
+
+Suite local: **64 pruebas unitarias y HTTP + 72 de integración = 136**, todas aprobadas contra MySQL 8.0.46. Las ocho nuevas pruebas cubren aislamiento del entorno, fallo sin alternativa local, prioridad de variables, contraseñas citadas y carga segura de CA. También se ejecutaron las **72 pruebas de integración en Aiven MySQL 8.4.11**, todas aprobadas, en bases temporales independientes.
+
+Conexión remota administrativa con TLS activo. Aplicadas las 16 migraciones y las semillas, y verificado `db:check:aiven` con la cuenta de ejecución. La base remota tiene un superadministrador activo y tres cursos publicados. Se comprobó que el usuario de aplicación reciba `ER_TABLEACCESS_DENIED_ERROR` al consultar `users` directamente.
+
+Recorrido adicional con una instancia temporal local de Moleculer conectada a la base real de Aiven: inicio de sesión del superadministrador recién creado, dashboard, catálogo con acentos y cierre de sesión, todos correctos por HTTP. La sesión se revocó y la instancia se cerró. No se enviaron correos ni se hicieron cargos reales durante esta comprobación. El `.env` local, las cuentas locales y las migraciones existentes se conservaron. Alwaysdata y Netlify siguen pendientes de despliegue y verificación.

@@ -1,6 +1,6 @@
 # Alojamiento gratuito para el portafolio
 
-Revisión: 31 de octubre de 2026. Esta propuesta conserva React JSX, Moleculer, MySQL y Gmail. La compatibilidad se revisó en documentación oficial y en la configuración del proyecto; falta probar el despliegue en cuentas reales.
+Revisión: 31 de octubre de 2026. Esta propuesta conserva React JSX, Moleculer, MySQL y Gmail. La compatibilidad se revisó en documentación oficial y en la configuración del proyecto. MySQL en Aiven ya está preparado y verificado; falta desplegar el API en Alwaysdata y conectar Netlify.
 
 ## Combinación propuesta
 
@@ -31,7 +31,7 @@ Alwaysdata admite Node.js 22. El API se publicaría como sitio Node.js, con la d
 
 La base incluida en Alwaysdata es MariaDB. **No se usaría**, porque el proyecto exige MySQL y ya tiene migraciones verificadas para ese motor. [Motores incluidos](https://www.alwaysdata.com/en/).
 
-Aiven documenta los permisos `CREATE ROUTINE`, `ALTER ROUTINE` y `EXECUTE`. Esto permite conservar los procedimientos almacenados y separar el usuario de migraciones del usuario de ejecución. Hay que verificar los permisos efectivos de la instancia y las concesiones granulares antes de publicar. No debe ejecutarse el API con la cuenta administrativa. [Usuarios y permisos de Aiven](https://aiven.io/docs/products/mysql/howto/manage-service-users).
+Aiven documenta los permisos `CREATE ROUTINE`, `ALTER ROUTINE` y `EXECUTE`. Esto permite conservar los procedimientos almacenados y separar el usuario de migraciones del usuario de ejecución. En la instancia real ya se verificaron creación y ejecución de procedimientos y un usuario de aplicación sin acceso directo a las tablas. No debe ejecutarse el API con la cuenta administrativa. [Usuarios y permisos de Aiven](https://aiven.io/docs/products/mysql/howto/manage-service-users).
 
 ## Variables de entorno
 
@@ -45,14 +45,14 @@ Aiven documenta los permisos `CREATE ROUTINE`, `ALTER ROUTINE` y `EXECUTE`. Esto
 
 1. Crear las cuentas Free de Alwaysdata y Aiven, y un servicio **MySQL Free**. Guardar las credenciales únicamente en configuración privada. No activar un plan de pago.
 2. Verificar la versión MySQL, los permisos administrativos y la creación del usuario de aplicación con `EXECUTE`. Ejecutar las migraciones en una base nueva y las pruebas de integración en otra base temporal, sin tocar la base local.
-3. Configurar TLS MySQL con validación del certificado y la CA proporcionada por Aiven. El código actual activa TLS, pero todavía no admite configurar un archivo de CA: ese ajuste debe incluir sus pruebas y aplicarse también a las herramientas de migración. Nunca desactivar la validación para resolver errores de conexión.
+3. Configurar TLS MySQL con validación del certificado y la CA proporcionada por Aiven. Ya se verificó la carga de CA mediante `DB_TLS_CA_FILE`, con verificación de identidad, selección de entorno separado y comandos para diagnóstico, migraciones y pruebas contra MySQL 8.4.11 real. Consulta [la configuración de Aiven](CONFIGURACION_AIVEN.md). Nunca desactivar la validación para resolver errores de conexión.
 4. Instalar las dependencias del servidor para Linux y arrancar una sola instancia del API. Medir el consumo real contra los 256 MB y el espacio de instalación; no compilar React en ese servidor pequeño.
 5. Preparar una ruta `/api/*` en Netlify hacia el API, antes de la ruta general de React, conservando el prefijo `/api`. Verificar cookies, recuperación, protección de origen y CORS. La configuración actual de Netlify todavía no contiene ese proxy. [Reescrituras y proxy](https://docs.netlify.com/manage/routing/redirects/rewrites-proxies/).
 6. Adaptar y probar la identificación de IP detrás del proxy: el gateway actual usa la IP del socket. No confiar ciegamente en cabeceras enviadas por cualquier cliente ni hacer que todos los alumnos compartan un único límite por IP del proxy.
 7. Comprobar Gmail desde el alojamiento con `npm run mail:verify` y después completar una recuperación real con la cuenta personal. Un puerto abierto no garantiza que Google acepte inmediatamente el acceso desde un servidor nuevo.
 8. Verificar login normal y Google, roles, horarios, reservas concurrentes, pagos y reembolsos sandbox, webhook público, reinicios y copias de seguridad. Solo entonces dar el despliegue por funcional.
 
-Los pasos anteriores describen trabajo pendiente, no comprobaciones realizadas en la nube. Esta revisión no cambia servicios, migraciones, datos, configuración de ejecución ni credenciales.
+Los pasos 1–3 ya se comprobaron con la instancia MySQL real. Continúan pendientes los pasos 4–8 para el entorno publicado. La investigación inicial solo cambió documentación; posteriormente se preparó y verificó la configuración separada de Aiven sin modificar el `.env` local ni las migraciones existentes.
 
 ## Opciones que no encajan con el SMTP actual
 
@@ -64,4 +64,4 @@ Los pasos anteriores describen trabajo pendiente, no comprobaciones realizadas e
 
 ## Siguiente paso
 
-Crear una cuenta **Free** en [Alwaysdata](https://www.alwaysdata.com/en/offers/) y un servicio **MySQL Free** en [Aiven](https://aiven.io/free-mysql-database). Con esas cuentas disponibles, se puede preparar el despliegue aislado y verificar el recorrido completo antes de conectar el sitio público. GitHub todavía requiere crear y añadir el repositorio remoto.
+Las cuentas Free de Alwaysdata y Aiven ya están creadas y MySQL está preparado. Sigue configurar el acceso al alojamiento de Alwaysdata, desplegar allí el API con sus variables privadas y verificar el recorrido completo antes de conectar el sitio público. GitHub todavía requiere crear y añadir el repositorio remoto.
