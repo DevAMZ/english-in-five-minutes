@@ -219,3 +219,5 @@ Añadida una reescritura `/api/*` al API de Alwaysdata antes de la ruta general 
 Suite local: **71 pruebas unitarias y HTTP + 72 de integración = 143**, todas aprobadas. Las siete pruebas nuevas cubren firmas válidas y falsas, otras claves y algoritmos, emisor, sitio, contexto, vencimiento, IP inválida y propagación real de la IP a una acción del gateway. Compilación de React y formato correctos. Se revisaron los 20 commits previos sin detectar credenciales del entorno ni patrones de claves privadas.
 
 La firma real de Netlify y los recorridos desde su dominio todavía requieren comprobación con el proyecto publicado y su URL definitiva. Consulta [el despliegue de Netlify](DESPLIEGUE_NETLIFY.md).
+
+Repositorio privado creado en DevAMZ y rama main subida. El API se actualizó a ca54efb y pasaron las 71 pruebas unitarias/HTTP en Alwaysdata con Node.js 24. El usuario reinició el sitio; por HTTPS público se comprobó HTTP 200 para acceso directo y una firma válida generada durante el diagnóstico, y HTTP 403 para una firma falsa. Se mantiene pendiente la firma real de Netlify y el origen final del frontend.

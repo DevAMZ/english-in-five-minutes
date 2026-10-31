@@ -4,7 +4,7 @@ El usuario confirmó que su cuenta GitHub es `DevAMZ`. El conector de GitHub est
 
 ## Repositorio e importación
 
-El repositorio previsto es `DevAMZ/english-in-five-minutes`, privado, con `main` como rama de publicación. Las ramas de trabajo usan `feature/`, `fix/` o `docs/`. Antes de subir se revisaron los 20 commits previos para detectar credenciales del entorno y patrones de claves privadas; no se encontraron coincidencias.
+El repositorio [DevAMZ/english-in-five-minutes](https://github.com/DevAMZ/english-in-five-minutes) ya está creado como privado y la rama `main` está subida. Las ramas de trabajo usan `feature/`, `fix/` o `docs/`. Antes de subir se revisaron los 20 commits previos para detectar credenciales del entorno y patrones de claves privadas; no se encontraron coincidencias.
 
 En Netlify: **Add new project → Import an existing project → GitHub**. Selecciona el repositorio del proyecto y conserva el plan Free. La configuración versionada en `netlify.toml` define:
 
@@ -30,6 +30,8 @@ MySQL, Gmail, las claves privadas de Openpay y las credenciales administrativas 
 El API verifica la firma HS256 con `jose`, emisor `netlify`, caducidad, URL del sitio y contexto de producción. Solo entonces utiliza `x-nf-client-connection-ip` para los límites por IP ya aprobados. Las cabeceras sin firma no sustituyen la IP del socket. Una firma presente e inválida recibe HTTP 403. El valor de esa firma no autentica al alumno: las sesiones, los permisos y la protección de origen siguen siendo obligatorios.
 
 No se acepta una firma para otro sitio o para deploy previews. No se añaden consultas SQL a los servicios; los contadores siguen usando sus procedimientos almacenados existentes.
+
+El API de Alwaysdata ya ejecuta la revisión ca54efb, con 71 pruebas unitarias/HTTP aprobadas también en Node.js 24. El usuario reinició el sitio y se comprobó por HTTPS que una solicitud directa y una firma válida de prueba reciben HTTP 200, y una firma falsa recibe HTTP 403. La firma de esta comprobación se generó con el secreto privado del proyecto; todavía falta verificar las solicitudes que envíe realmente Netlify.
 
 ## Origen final y pruebas pendientes
 

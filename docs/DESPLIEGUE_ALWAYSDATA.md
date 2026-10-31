@@ -24,7 +24,7 @@ Se fijó `KexAlgorithms=curve25519-sha256` para evitar un error de compatibilida
 
 | Ruta remota                                                          | Uso                                                                      |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `/home/englishinfiveminutes/apps/eifm/releases/36d5619`              | Código de la revisión Git 36d5619 e instalación de dependencias del API. |
+| `/home/englishinfiveminutes/apps/eifm/releases/ca54efb`              | Código de la revisión Git ca54efb e instalación de dependencias del API. |
 | `/home/englishinfiveminutes/apps/eifm/current`                       | Enlace a esa revisión.                                                   |
 | `/home/englishinfiveminutes/apps/eifm/shared/alwaysdata-runtime.env` | Configuración privada del servidor.                                      |
 | `/home/englishinfiveminutes/apps/eifm/shared/aiven-ca.pem`           | CA para verificar MySQL.                                                 |
@@ -74,6 +74,8 @@ Comprobaciones públicas realizadas:
 Estas comprobaciones se hicieron con un cliente HTTP, sin imprimir contraseñas ni cookies. La sesión de comprobación quedó revocada. No prueban todavía las cookies desde el navegador de Netlify ni el acceso real con Google en ese origen.
 
 ## Conexión con Netlify pendiente
+
+El código se actualizó a ca54efb para verificar el proxy firmado de Netlify y su IP de cliente. Se conservó la revisión anterior como respaldo. El usuario reinició el sitio y la comprobación pública confirmó HTTP 200 para acceso directo y firma válida, y HTTP 403 para una firma falsa. Se mantiene el origen provisional hasta conocer la URL real del proyecto Netlify.
 
 `APP_URL` y `WEB_ORIGIN` tienen provisionalmente la dirección de Alwaysdata para los diagnósticos de producción. Se sustituirán por la URL HTTPS real de Netlify antes de probar el acceso y los enlaces de recuperación desde el sitio final. Todavía faltan el proxy `/api`, la identificación fiable de IP detrás de los proxies, las cookies y los orígenes autorizados de Google en el entorno público.
 

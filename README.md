@@ -76,7 +76,7 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 
 ## Git y despliegue
 
-El repositorio local está inicializado en Git; la preparación de Netlify se desarrolla en `feature/netlify-deploy`. Las ramas usan `feature/`, `fix/` o `docs/`, según el trabajo. La cuenta confirmada por el usuario para el repositorio remoto es `DevAMZ`. No subas `.env`, archivos de `.local` ni credenciales.
+El repositorio privado está en [DevAMZ/english-in-five-minutes](https://github.com/DevAMZ/english-in-five-minutes), con `main` como rama de publicación. La preparación de Netlify se desarrolla en `feature/netlify-deploy`. Las ramas usan `feature/`, `fix/` o `docs/`, según el trabajo. No subas `.env`, archivos de `.local` ni credenciales.
 
 Netlify alojará el frontend compilado mediante `netlify.toml`; puede utilizar su dirección gratuita `netlify.app`. Moleculer y MySQL necesitan alojamiento aparte. Antes de publicar se debe configurar HTTPS, el origen permitido, SMTP y los secretos del servidor, y comprobar que el alojamiento del API permita SMTP saliente. Los enlaces de recuperación usan APP_URL. También hay que verificar cookies, CORS y el recorrido completo publicado.
 
