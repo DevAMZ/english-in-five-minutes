@@ -1,5 +1,14 @@
 // Nombres y número de parámetros controlados por el código, nunca por HTTP.
 export const procedures = Object.freeze({
+  sp_learning_authorize: 3,
+  sp_learning_mine: 4,
+  sp_learning_summary: 3,
+  sp_learning_modules: 7,
+  sp_learning_lessons: 7,
+  sp_learning_lesson_get: 3,
+  sp_learning_module_save: 6,
+  sp_learning_lesson_save: 8,
+  sp_learning_progress_save: 3,
   sp_health: 0,
   sp_auth_find: 1,
   sp_auth_limits: 2,

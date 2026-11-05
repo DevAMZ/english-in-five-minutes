@@ -30,6 +30,8 @@ React JSX → /api → Gateway Moleculer → Servicios → Repositorios
 
 ## Datos y recursos
 
+El servicio `learning` administra contenido y avance mediante nueve procedimientos. El acceso se deriva de pagos e inscripciones vigentes; los reembolsos conservan el historial, pero retiran el acceso que dependía de esa compra. Las listas de módulos y lecciones entregan metadatos paginados; el cuerpo completo se obtiene únicamente al abrir una lección autorizada. Consulta [Mis cursos y progreso](MIS_CURSOS_PROGRESO.md).
+
 - INT para identificadores, DECIMAL(10,2) para precios y utf8mb4 para textos.
 - Fechas de persistencia en UTC; presentación con zona America/Mexico_City.
 - Pool de MySQL con cola acotada. Cada conexión inicializa su zona horaria mediante un procedimiento.

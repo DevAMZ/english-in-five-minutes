@@ -7,6 +7,7 @@ import { Button, Field, Notice, roleLabel } from '../../components/ui';
 import MyReservations from '../booking/MyReservations';
 import { MyPayments } from '../payments/Payments';
 import { GoogleAccount } from '../auth/GoogleAccess';
+import { MyCourses } from '../learning/Learning';
 
 export default function ProfilePage() {
   const { user, setUser, logout } = useAuth();
@@ -108,6 +109,7 @@ export default function ProfilePage() {
         </aside>
       </div>
       <GoogleAccount />
+      <MyCourses embedded />
       <MyReservations />
       <MyPayments />
     </section>

@@ -6,6 +6,7 @@ import academy from './services/academy.service.js';
 import gateway from './services/gateway.service.js';
 import booking from './services/booking.service.js';
 import payments from './services/payments.service.js';
+import learning from './services/learning.service.js';
 
 export function createBroker({ logger = true, http = true } = {}) {
   const broker = new ServiceBroker({
@@ -24,6 +25,7 @@ export function createBroker({ logger = true, http = true } = {}) {
     academy,
     booking,
     payments,
+    learning,
     ...(http ? [gateway] : []),
   ])
     broker.createService(schema);

@@ -50,4 +50,6 @@ El 4 de noviembre de 2026 se registró y verificó el webhook sandbox del API p�
 
 La revisión activa es `389ae898e675`. Pasaron 78 pruebas unitarias/HTTP en local y Alwaysdata, 28 de pagos contra MySQL local y la regresión ampliada del webhook contra Aiven. La auditoría de producción conserva cero vulnerabilidades reportadas. Consulta [la evidencia y el alcance exacto de las pruebas](VERIFICACION_OPENPAY_PUBLICADO.md).
 
-El siguiente módulo propuesto continúa siendo el aula del alumno, con contenido de cursos y progreso, sujeto a la aprobación previa de sus reglas de negocio.
+## Aula del alumno y progreso
+
+Con las reglas aprobadas por el usuario, se implementaron Mis cursos, aula de lecciones, progreso persistente y administración de módulos y lecciones. Las migraciones 017–018 incorporan acceso derivado de inscripciones y pagos, contenido publicado, transacciones, archivado e historial preservado tras reembolsos. Suite local: 84 pruebas unitarias/HTTP y 82 de integración aprobadas. Consulta [reglas, uso y verificación](MIS_CURSOS_PROGRESO.md).

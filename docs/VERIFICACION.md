@@ -1,5 +1,11 @@
 # Verificación del proyecto
 
+## Mis cursos y progreso — 4 de noviembre de 2026
+
+Pasaron 84 pruebas unitarias/HTTP en local y 82 de integración contra MySQL local; las mismas 82 de integración pasaron contra Aiven MySQL 8.4.11 en bases temporales. Las migraciones nuevas 017–018 se aplicaron después en las bases personal local y remota; ambas conexiones con la cuenta limitada pasaron el diagnóstico. No se cambiaron las migraciones anteriores, las contraseñas ni las semillas.
+
+Revisión visual con MySQL temporal: alumno, aula, progreso al marcar/desmarcar, persistencia al recargar, creación de módulos y lecciones, publicación validada, borradores y vista previa administrativa. Alumno y panel se revisaron también a 390 píxeles, sin desbordamiento horizontal. Los datos y cuentas de prueba se eliminaron. Compilación y formato aprobados; auditoría de dependencias de producción: cero vulnerabilidades reportadas. Detalles en [Mis cursos y progreso](MIS_CURSOS_PROGRESO.md).
+
 Fecha: 30 de octubre de 2026.
 
 | Comprobación                     | Resultado                                                                                                |

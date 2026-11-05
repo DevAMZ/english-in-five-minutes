@@ -92,6 +92,8 @@ El navegador ya muestra el catálogo y el botón oficial de Google. El usuario a
 
 Para administrar clases y apartados, consulta [Horarios, cupos y reservas](docs/HORARIOS_RESERVAS.md).
 
+Para gestionar módulos, publicar lecciones y consultar el avance del alumno, consulta [Mis cursos y progreso](docs/MIS_CURSOS_PROGRESO.md).
+
 Para probar inscripciones y pagos, consulta [Openpay personalizado en sandbox](docs/OPENPAY_SANDBOX.md).
 
 El recorrido publicado de reserva, checkout, 3D Secure, confirmación y comprobante ya se verificó con Openpay sandbox real. El webhook está registrado y verificado, y sus repeticiones no duplicaron la confirmación. Consulta [los resultados y el cierre de los datos de prueba](docs/VERIFICACION_OPENPAY_PUBLICADO.md).

@@ -7,7 +7,7 @@ import { requestIp } from '../lib/proxy-ip.js';
 export default {
   name: 'gateway',
   mixins: [ApiGateway],
-  dependencies: ['auth', 'academy', 'booking', 'payments'],
+  dependencies: ['auth', 'academy', 'booking', 'payments', 'learning'],
   settings: {
     port: config.port,
     ip: config.host,
@@ -35,7 +35,7 @@ export default {
         path: '/api',
         mappingPolicy: 'restrict',
         autoAliases: false,
-        whitelist: ['auth.*', 'academy.*', 'booking.*', 'payments.*'],
+        whitelist: ['auth.*', 'academy.*', 'booking.*', 'payments.*', 'learning.*'],
         bodyParsers: { json: { limit: '64kb' }, urlencoded: false },
         cors: {
           origin: [config.origin],
@@ -46,6 +46,18 @@ export default {
         },
         aliases: {
           'GET health': 'academy.health',
+          'GET learning/courses': 'learning.mine',
+          'GET learning/courses/:courseId': 'learning.course',
+          'GET learning/courses/:courseId/modules': 'learning.modules',
+          'GET learning/modules/:moduleId/lessons': 'learning.lessons',
+          'GET learning/lessons/:lessonId': 'learning.lesson',
+          'PUT learning/lessons/:lessonId/progress': 'learning.progress',
+          'GET admin/learning/courses/:courseId': 'learning.previewCourse',
+          'GET admin/learning/courses/:courseId/modules': 'learning.adminModules',
+          'GET admin/learning/modules/:moduleId/lessons': 'learning.adminLessons',
+          'GET admin/learning/lessons/:lessonId': 'learning.previewLesson',
+          'POST admin/learning/modules': 'learning.saveModule',
+          'POST admin/learning/lessons': 'learning.saveLesson',
           'POST auth/signup': 'auth.signup',
           'POST auth/login': 'auth.login',
           'GET auth/google/config': 'auth.googleConfiguration',

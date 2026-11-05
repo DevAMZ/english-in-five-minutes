@@ -6,6 +6,19 @@ export function fail(message, status = 400, type = 'VALIDATION_ERROR', fields) {
 
 export function databaseError(error) {
   const messages = {
+    LEARNING_ACCESS_REQUIRED: [
+      403,
+      'Necesitas una inscripción confirmada con pago validado para acceder a este curso.',
+    ],
+    LEARNING_CONTENT_REQUIRED: [
+      422,
+      'Para publicar la lección, añade contenido de al menos 20 caracteres o un video válido.',
+    ],
+    LEARNING_POSITION_DUPLICATE: [
+      409,
+      'Ya existe ese orden en el curso o módulo. Elige una posición diferente.',
+    ],
+    LEARNING_PARENT_MISMATCH: [409, 'El contenido pertenece a otro curso o módulo.'],
     FORBIDDEN: [403, 'No tienes permiso para realizar esta acción.'],
     UNAUTHORIZED: [401, 'Inicia sesión para continuar.'],
     NOT_FOUND: [404, 'No se encontró el registro solicitado.'],

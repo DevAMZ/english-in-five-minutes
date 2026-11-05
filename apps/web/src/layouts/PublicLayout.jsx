@@ -31,12 +31,15 @@ export default function PublicLayout() {
             <NavLink to="/cursos">Nuestros cursos</NavLink>
             <a href="/#metodo">El método</a>
             {user ? (
-              <Link
-                className="button button-primary button-small"
-                to={user.role === 'student' ? '/mi-cuenta' : '/admin'}
-              >
-                Mi espacio <ArrowUpRight size={17} />
-              </Link>
+              <>
+                <NavLink to="/mis-cursos">Mis cursos</NavLink>
+                <Link
+                  className="button button-primary button-small"
+                  to={user.role === 'student' ? '/mi-cuenta' : '/admin'}
+                >
+                  Mi espacio <ArrowUpRight size={17} />
+                </Link>
+              </>
             ) : (
               <>
                 <NavLink to="/login" className="login-link">

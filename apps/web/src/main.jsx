@@ -20,6 +20,8 @@ import AdminSchedules from './features/booking/AdminSchedules';
 import AdminReservations from './features/booking/AdminReservations';
 import CheckoutPage from './features/payments/CheckoutPage';
 import { AdminPayments, PaymentPage } from './features/payments/Payments';
+import { MyCourses, ClassroomPage } from './features/learning/Learning';
+import AdminLearning from './features/learning/AdminLearning';
 
 function NavigationEffects() {
   const { pathname, hash } = useLocation();
@@ -38,6 +40,22 @@ createRoot(document.getElementById('root')).render(
         <NavigationEffects />
         <Routes>
           <Route element={<PublicLayout />}>
+            <Route
+              path="mis-cursos"
+              element={
+                <ProtectedRoute>
+                  <MyCourses />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="mis-cursos/:courseId"
+              element={
+                <ProtectedRoute>
+                  <ClassroomPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="checkout/:id"
               element={
@@ -100,6 +118,7 @@ createRoot(document.getElementById('root')).render(
           >
             <Route index element={<DashboardPage />} />
             <Route path="cursos" element={<AdminCoursesPage />} />
+            <Route path="contenido" element={<AdminLearning />} />
             <Route path="horarios" element={<AdminSchedules />} />
             <Route path="reservas" element={<AdminReservations />} />
             <Route path="pagos" element={<AdminPayments />} />

@@ -2,7 +2,12 @@ import { useState } from 'react';
 import { useResource } from '../../hooks/useResource';
 import { Button, Pagination, ResourceState } from '../../components/ui';
 
-export default function CoursePicker({ selected, onSelect, disabled = false }) {
+export default function CoursePicker({
+  selected,
+  onSelect,
+  disabled = false,
+  searchLabel = 'Buscar curso para el horario',
+}) {
   const [query, setQuery] = useState(''),
     [search, setSearch] = useState(''),
     [page, setPage] = useState(1),
@@ -30,7 +35,7 @@ export default function CoursePicker({ selected, onSelect, disabled = false }) {
           <div className="admin-search">
             <input
               type="search"
-              aria-label="Buscar curso para el horario"
+              aria-label={searchLabel}
               placeholder="Busca el curso por su título"
               value={query}
               maxLength={100}
