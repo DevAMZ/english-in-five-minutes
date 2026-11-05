@@ -64,6 +64,8 @@ Con `OPENPAY_ALIPAY_ENABLED=false`, el API omite Alipay de los métodos disponib
 
 El número de tarjeta se presenta en grupos de cuatro dígitos y elimina caracteres ajenos a los números al escribir o pegar. Se limita a 16 dígitos y a 15 para los prefijos American Express 34/37, según los formatos de las marcas admitidas por el SDK usado. El formulario permite editar y borrar entre separadores; la tokenización recibe el número sin espacios. Se conservan las validaciones del SDK, la consulta de crédito/débito y las opciones MSI existentes. Esta corrección no modifica procedimientos ni requiere migraciones.
 
+El código de seguridad exige exactamente tres dígitos para Visa, Mastercard y Carnet, y cuatro para American Express. El campo ajusta su longitud, patrón y ayuda visible según la marca y limita también el pegado a números. Al cambiar entre una tarjeta de tres y otra de cuatro dígitos de seguridad se limpia el código anterior para volver a capturarlo. Antes de tokenizar se comprueba nuevamente la longitud exacta y se conserva la validación del SDK. El CVV continúa viajando exclusivamente desde el navegador a Openpay, sin enviarlo al API propio ni guardarlo en MySQL.
+
 Los eventos `charge.*` y `spei.received` autenticados consultan el cargo real; el cuerpo del webhook no decide orden, importe, estado, mensualidades ni método. El método del proveedor debe coincidir con el que se guardó al iniciar la orden.
 
 ## Persistencia y pruebas

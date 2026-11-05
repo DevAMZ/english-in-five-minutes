@@ -188,6 +188,7 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
     [brand, setBrand] = useState('');
   const [installments, setInstallments] = useState(1),
     [points, setPoints] = useState('NONE');
+  const cvvLength = brand.toLowerCase().replace(/[_-]/g, ' ') === 'american express' ? 4 : 3;
   useEffect(() => {
     let active = true;
     loadOpenpay(settings)
@@ -211,7 +212,16 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
     input.value = number.replace(/(\d{4})(?=\d)/g, '$1 ');
     const position = Math.min(input.value.length, before + Math.floor(Math.max(0, before - 1) / 4));
     input.setSelectionRange(position, position);
+    const cvv = form.current?.elements.namedItem('cvv');
+    if (cvv && cvv.maxLength !== (/^3[47]/.test(number) ? 4 : 3)) cvv.value = '';
     setBrand(provider.current?.card.cardType(number) || '');
+    setFields({});
+    setError(null);
+  }
+  function formatCvv(input, value = input.value, cursor = input.selectionStart ?? value.length) {
+    const position = Math.min(value.slice(0, cursor).replace(/\D/g, '').length, cvvLength);
+    input.value = value.replace(/\D/g, '').slice(0, cvvLength);
+    input.setSelectionRange(position, position);
     setFields({});
     setError(null);
   }
@@ -226,12 +236,14 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
       expiration_year: values.get('year'),
       cvv2: values.get('cvv'),
     };
+    const expectedCvvLength = /^3[47]/.test(input.card_number) ? 4 : 3;
     const invalid = !provider.current.card.validateCardNumber(input.card_number)
       ? { number: 'El número de tarjeta no es válido.' }
       : !provider.current.card.validateExpiry(input.expiration_month, input.expiration_year)
         ? { year: 'Revisa el mes y el año de vencimiento.' }
-        : !provider.current.card.validateCVC(input.cvv2, input.card_number)
-          ? { cvv: 'Revisa el código de seguridad.' }
+        : !new RegExp(`^[0-9]{${expectedCvvLength}}$`).test(input.cvv2) ||
+            !provider.current.card.validateCVC(input.cvv2, input.card_number)
+          ? { cvv: `El código de seguridad debe tener ${expectedCvvLength} dígitos.` }
           : null;
     if (invalid) {
       setFields(invalid);
@@ -424,10 +436,25 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
                 required
                 type="password"
                 inputMode="numeric"
-                pattern="[0-9]{3,4}"
-                maxLength={4}
+                pattern={`[0-9]{${cvvLength}}`}
+                minLength={cvvLength}
+                maxLength={cvvLength}
+                onChange={(event) => formatCvv(event.currentTarget)}
+                onPaste={(event) => {
+                  event.preventDefault();
+                  const input = event.currentTarget;
+                  const start = input.selectionStart ?? input.value.length;
+                  const end = input.selectionEnd ?? start;
+                  const pasted = event.clipboardData.getData('text').replace(/\D/g, '');
+                  formatCvv(
+                    input,
+                    input.value.slice(0, start) + pasted + input.value.slice(end),
+                    start + pasted.length,
+                  );
+                }}
                 autoComplete="off"
                 placeholder="CVV"
+                hint={`${cvvLength} dígitos.`}
                 error={fields.cvv}
               />
             </div>
