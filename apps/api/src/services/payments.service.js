@@ -261,7 +261,23 @@ export default {
       timeout: 30000,
       async handler(ctx) {
         this.authorizeWebhook(ctx.meta.authorization);
-        const event = validate(webhookSchema, ctx.params);
+        let event;
+        try {
+          event = validate(webhookSchema, ctx.params);
+        } catch (error) {
+          const allowed = [
+            'type',
+            'event_date',
+            'transaction',
+            'transaction.id',
+            'verification_code',
+          ];
+          const fields = Object.keys(error.data?.fields || {}).filter((field) =>
+            allowed.includes(field),
+          );
+          this.logger.warn('Openpay: formato de notificación rechazado.', { fields });
+          throw error;
+        }
         if (event.type === 'verification') {
           if (!event.verification_code) throw fail('Falta el código de verificación.', 422);
           await call(ctx, 'sp_openpay_verification_save', [event.verification_code]);

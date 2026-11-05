@@ -38,14 +38,25 @@ export const resolutionSchedulesSchema = pageSchema.omit({ search: true }).exten
 export const webhookSchema = z
   .object({
     type: z.string().max(80),
-    event_date: z.string().max(60).optional(),
+    event_date: z.string().max(60).nullable().optional(),
     transaction: z
       .object({ id: z.string().regex(/^[a-zA-Z0-9]{1,45}$/) })
       .passthrough()
+      .nullable()
       .optional(),
     verification_code: z
       .string()
       .regex(/^[a-zA-Z0-9-]{1,100}$/)
+      .nullable()
       .optional(),
   })
-  .passthrough();
+  .passthrough()
+  .superRefine((event, context) => {
+    if (event.type.startsWith('charge.') && !event.transaction) {
+      context.addIssue({
+        code: 'custom',
+        path: ['transaction'],
+        message: 'La notificación de cargo debe incluir su transacción.',
+      });
+    }
+  });

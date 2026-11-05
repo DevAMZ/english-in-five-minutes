@@ -14,8 +14,10 @@ import {
   adminPaymentsSchema,
   reassignSchema,
   refundSchema,
+  webhookSchema,
 } from '../../src/validators/payments.js';
 import { validate } from '../../src/validators/index.js';
+import paymentService from '../../src/services/payments.service.js';
 
 const settings = {
   sandbox: true,
@@ -23,6 +25,56 @@ const settings = {
   publicKey: 'pk_abc123',
   privateKey: 'sk_abc123',
 };
+
+test('El webhook acepta metadatos nulos en la verificación sin exigir una transacción de cargo', () => {
+  for (const transaction of [undefined, null]) {
+    const event = validate(webhookSchema, {
+      type: 'verification',
+      event_date: null,
+      transaction,
+      verification_code: 'sandbox-code-123',
+    });
+    assert.equal(event.verification_code, 'sandbox-code-123');
+  }
+  assert.equal(
+    validate(webhookSchema, {
+      type: 'charge.succeeded',
+      transaction: { id: 'tr1234567890' },
+      verification_code: null,
+    }).transaction.id,
+    'tr1234567890',
+  );
+});
+
+test('Los eventos de cargo siempre exigen una transacción con identificador válido', () => {
+  for (const transaction of [undefined, null, {}, { id: '../charges' }, { id: '' }]) {
+    assert.throws(() => validate(webhookSchema, { type: 'charge.succeeded', transaction }));
+  }
+});
+
+test('El diagnóstico de un webhook inválido solo registra nombres de campos, sin códigos ni credenciales', async () => {
+  const warnings = [];
+  const context = {
+    authorizeWebhook: () => {},
+    logger: { warn: (...args) => warnings.push(args) },
+  };
+  await assert.rejects(
+    () =>
+      paymentService.actions.webhook.handler.call(context, {
+        meta: { authorization: 'Basic do-not-log-credentials' },
+        params: {
+          type: 'charge.succeeded',
+          transaction: null,
+          verification_code: 'do-not-log-code',
+        },
+      }),
+    (error) => error.code === 422,
+  );
+  assert.deepEqual(warnings, [
+    ['Openpay: formato de notificación rechazado.', { fields: ['transaction'] }],
+  ]);
+  assert.equal(JSON.stringify(warnings).includes('do-not-log'), false);
+});
 const order = `eifm_${'a'.repeat(32)}`;
 const charge = {
   id: 'tr1234567890123456789',

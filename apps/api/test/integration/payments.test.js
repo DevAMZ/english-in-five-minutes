@@ -609,10 +609,28 @@ test('HTTP: webhook autenticado consulta a Openpay, ignora el estado recibido y 
         method: 'POST',
         origin: null,
         authorization,
-        body: { type: 'verification', verification_code: 'sandbox-code-123' },
+        body: {
+          type: 'verification',
+          verification_code: 'sandbox-code-123',
+          transaction: null,
+          event_date: null,
+        },
       });
       assert.equal(verification.status, 200);
       assert.deepEqual(verification.data, { received: true });
+      for (const transaction of [null, undefined]) {
+        assert.equal(
+          (
+            await request('/webhooks/openpay', {
+              method: 'POST',
+              origin: null,
+              authorization,
+              body: { type: 'charge.succeeded', transaction },
+            })
+          ).status,
+          422,
+        );
+      }
       assert.equal((await request('/admin/payments-webhook-verification')).status, 401);
       const adminCookie = await login(actor);
       assert.equal(
