@@ -6,6 +6,8 @@ Pasaron 84 pruebas unitarias/HTTP en local y 82 de integración contra MySQL loc
 
 Revisión visual con MySQL temporal: alumno, aula, progreso al marcar/desmarcar, persistencia al recargar, creación de módulos y lecciones, publicación validada, borradores y vista previa administrativa. Alumno y panel se revisaron también a 390 píxeles, sin desbordamiento horizontal. Los datos y cuentas de prueba se eliminaron. Compilación y formato aprobados; auditoría de dependencias de producción: cero vulnerabilidades reportadas. Detalles en [Mis cursos y progreso](MIS_CURSOS_PROGRESO.md).
 
+Publicación de `a7158ebe3e01` completada en Alwaysdata y Netlify. Las 84 pruebas unitarias/HTTP también pasaron en Node.js 24 del alojamiento. Comprobados públicamente el bundle nuevo, MySQL conectado, catálogo, rutas nuevas protegidas, rechazo de origen ajeno y continuidad de la configuración sandbox. El navegador redirige Mis cursos al login sin sesión. El recorrido autenticado se comprobó con las cuentas del entorno temporal, sin utilizar la cuenta personal en la comprobación pública.
+
 Fecha: 30 de octubre de 2026.
 
 | Comprobación                     | Resultado                                                                                                |

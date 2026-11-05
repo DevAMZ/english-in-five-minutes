@@ -1,6 +1,6 @@
 # English in Five Minutes
 
-Plataforma personal de cursos de inglés con React JSX, Node.js, Moleculer y MySQL. Incluye autenticación, administración, catálogo, horarios, reservas y checkout personalizado de Openpay en sandbox.
+Plataforma personal de cursos de inglés con React JSX, Node.js, Moleculer y MySQL. Incluye autenticación, administración, catálogo, horarios, reservas, checkout personalizado de Openpay en sandbox, aula de lecciones y progreso persistente.
 
 ## Requisitos
 
@@ -71,12 +71,13 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 - Implementada la resolución de revisiones: reasignación con cupo, precio e historial conservados; reembolso total sandbox por superadministrador; motivo, responsable y fechas; una resolución durable por pago.
 - Correo con Gmail por SMTP cifrado, remitente derivado de la cuenta, comprobación de conexión sin mensajes y errores sanitizados. En la instalación personal ya está activo; el usuario confirmó la recepción real del correo y el cambio de contraseña. En una instalación nueva se configura la cuenta y su contraseña de aplicación. Resend conserva su adaptador HTTPS con idempotencia como alternativa opcional.
 - Acceso con Google: botón oficial, registro de alumnos, vinculación con contraseña actual, nonce de un solo uso y sesiones propias. El usuario confirmó la vinculación de su cuenta existente y el inicio de sesión real con Google en local. En instalaciones nuevas se configura GOOGLE_CLIENT_ID.
-- Verificado contra MySQL 8.0.46: 71 pruebas unitarias y HTTP, más 72 de integración. También se completaron un pago de prueba con 3D Secure y la devolución total de $1.00 MXN con el proveedor sandbox real. Consulta [los resultados](docs/VERIFICACION.md).
+- Implementados Mis cursos, módulos y lecciones con borradores, publicación, archivado, vistas previas y avance del alumno. El acceso depende de inscripciones y pagos válidos; los reembolsos conservan el historial y retiran el acceso correspondiente.
+- Verificado contra MySQL 8.0.46: 84 pruebas unitarias y HTTP, más 82 de integración. Las mismas 82 de integración pasaron en Aiven y las 84 unitarias/HTTP en Node.js 24 de Alwaysdata. También se completaron anteriormente un pago de prueba con 3D Secure y la devolución total de $1.00 MXN con el proveedor sandbox real. Consulta [los resultados](docs/VERIFICACION.md).
 - Semillas y panel personal verificados: un superadministrador activo y tres cursos publicados. En una instalación nueva, completa `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `apps/api/.env` y ejecuta `npm run db:seed`. Las pruebas usan cuentas temporales independientes.
 
 ## Git y despliegue
 
-El repositorio privado está en [DevAMZ/english-in-five-minutes](https://github.com/DevAMZ/english-in-five-minutes), con `main` como rama de publicación. La preparación de Netlify se desarrolla en `feature/netlify-deploy`. Las ramas usan `feature/`, `fix/` o `docs/`, según el trabajo. No subas `.env`, archivos de `.local` ni credenciales.
+El repositorio privado está en [DevAMZ/english-in-five-minutes](https://github.com/DevAMZ/english-in-five-minutes), con `main` como rama de publicación. Las ramas usan `feature/`, `fix/` o `docs/`, según el trabajo. No subas `.env`, archivos de `.local` ni credenciales.
 
 El frontend está publicado en [English in Five Minutes](https://english-in-five-minutes.netlify.app/). Netlify sirve React y reenvía `/api` mediante un proxy firmado a Moleculer en Alwaysdata, conectado por TLS a MySQL en Aiven. Los secretos del servidor permanecen en Alwaysdata; Netlify conserva únicamente el secreto privado de su proxy. `APP_URL` y `WEB_ORIGIN` apuntan al frontend final.
 
@@ -84,11 +85,11 @@ Consulta [la arquitectura](docs/ARQUITECTURA.md) y [las etapas pendientes](docs/
 
 El portafolio usa Netlify Free para React, Alwaysdata Free para Moleculer y Aiven MySQL Free para los procedimientos, conservando Gmail. Consulta [compatibilidad y límites](docs/ALOJAMIENTO_GRATUITO.md). Alwaysdata Free solo admite uso personal sin ventas reales; la aplicación se mantiene en sandbox durante las demostraciones.
 
-Los planes gratuitos de Aiven y Alwaysdata ya fueron confirmados por el usuario. MySQL 8.4.11 de Aiven está conectado con TLS, 16 migraciones aplicadas, usuario de aplicación limitado a `EXECUTE`, superadministrador y tres cursos publicados. Las 72 pruebas de integración también pasaron en Aiven. Consulta [la configuración separada y la verificación](docs/CONFIGURACION_AIVEN.md).
+Los planes gratuitos de Aiven y Alwaysdata ya fueron confirmados por el usuario. MySQL 8.4.11 de Aiven está conectado con TLS, 18 migraciones aplicadas, usuario de aplicación limitado a `EXECUTE`, superadministrador y tres cursos publicados. Las 82 pruebas de integración también pasaron en Aiven. Consulta [la configuración separada y la verificación](docs/CONFIGURACION_AIVEN.md).
 
-El API está publicado en Alwaysdata, con MySQL y autenticación de Gmail comprobados desde el alojamiento. Pasaron las 71 pruebas unitarias/HTTP en Node.js 24. A través del dominio final de Netlify se verificaron salud, catálogo, login, cookie segura, dashboard, logout, rechazo de la sesión revocada y de un origen ajeno. Consulta [el estado de Alwaysdata](docs/DESPLIEGUE_ALWAYSDATA.md).
+El API está publicado en Alwaysdata, con MySQL y autenticación de Gmail comprobados desde el alojamiento. Pasaron las 84 pruebas unitarias/HTTP en Node.js 24. A través del dominio final de Netlify se verificaron salud, catálogo, login, cookie segura, dashboard, logout, rechazo de la sesión revocada y de un origen ajeno. Consulta [el estado de Alwaysdata](docs/DESPLIEGUE_ALWAYSDATA.md).
 
-El navegador ya muestra el catálogo y el botón oficial de Google. El usuario autorizó el origen final en Google Cloud. Quedan por confirmar el acceso real con Google, un correo de recuperación y los pagos sandbox desde el navegador del usuario. Consulta [la configuración y verificación de Netlify](docs/DESPLIEGUE_NETLIFY.md).
+El navegador muestra el catálogo y el botón oficial de Google. El usuario autorizó el origen final en Google Cloud y confirmó el inicio de sesión y la vinculación desde el sitio publicado. Los pagos sandbox y el webhook también están verificados en ese entorno. Consulta [la configuración de Netlify](docs/DESPLIEGUE_NETLIFY.md) y [la verificación publicada de pagos](docs/VERIFICACION_OPENPAY_PUBLICADO.md).
 
 Para administrar clases y apartados, consulta [Horarios, cupos y reservas](docs/HORARIOS_RESERVAS.md).
 

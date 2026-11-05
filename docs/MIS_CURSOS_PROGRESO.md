@@ -64,3 +64,11 @@ Compilación y formato correctos; auditoría de dependencias de producción sin 
 ## Actualización de entornos
 
 Aplicar primero las migraciones con `npm run db:setup` y `npm run db:setup:aiven`, sin volver a sembrar ni cambiar contraseñas. Verificar ambas conexiones. Publicar el API con sus nuevas rutas antes de publicar el frontend en Netlify. La configuración privada y el secreto del proxy existentes se conservan; este módulo no necesita claves nuevas.
+
+## Publicación verificada
+
+La revisión `a7158ebe3e01` quedó activa en Alwaysdata y Netlify el 4 de noviembre de 2026. Las 84 pruebas unitarias/HTTP también pasaron en Alwaysdata con Node.js 24.22.1 antes de activar la versión. Un proceso temporal con la configuración remota real comprobó MySQL, catálogo, procedimientos nuevos, permisos y conservación de Openpay sandbox; se cerró al terminar.
+
+Después del reinicio realizado por el usuario, las rutas de aprendizaje respondieron HTTP 401 sin sesión tanto directamente como mediante el proxy firmado de Netlify. Se verificaron salud con MySQL conectado, catálogo de tres cursos, rechazo de origen ajeno y protección del webhook. El frontend entrega el bundle nuevo y `/mis-cursos` redirige al login en el navegador cuando no hay sesión.
+
+El recorrido autenticado de alumno y administrador se comprobó en el entorno temporal; no se utilizó la cuenta personal del usuario para esta comprobación publicada. Los cursos existentes muestran contenido en preparación hasta que el administrador publique sus módulos y lecciones.

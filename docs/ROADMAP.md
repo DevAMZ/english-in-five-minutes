@@ -48,8 +48,10 @@ No se da por completada una etapa porque su interfaz exista: se comprueba tambi�
 
 El 4 de noviembre de 2026 se registró y verificó el webhook sandbox del API público. Una cuenta ficticia completó una reserva, el checkout personalizado, el simulador 3D Secure y la inscripción confirmada en Aiven desde el sitio de Netlify. Se verificaron el comprobante, la entrega real de una notificación y la idempotencia de notificaciones repetidas con contenido manipulado. La cuenta y el horario ficticios quedaron desactivados, conservando el historial sandbox; las cuentas personales y los precios originales no se modificaron.
 
-La revisión activa es `389ae898e675`. Pasaron 78 pruebas unitarias/HTTP en local y Alwaysdata, 28 de pagos contra MySQL local y la regresión ampliada del webhook contra Aiven. La auditoría de producción conserva cero vulnerabilidades reportadas. Consulta [la evidencia y el alcance exacto de las pruebas](VERIFICACION_OPENPAY_PUBLICADO.md).
+La revisión utilizada en esa verificación fue `389ae898e675`. Pasaron 78 pruebas unitarias/HTTP en local y Alwaysdata, 28 de pagos contra MySQL local y la regresión ampliada del webhook contra Aiven. La auditoría de producción conserva cero vulnerabilidades reportadas. Consulta [la evidencia y el alcance exacto de las pruebas](VERIFICACION_OPENPAY_PUBLICADO.md).
 
 ## Aula del alumno y progreso
 
 Con las reglas aprobadas por el usuario, se implementaron Mis cursos, aula de lecciones, progreso persistente y administración de módulos y lecciones. Las migraciones 017–018 incorporan acceso derivado de inscripciones y pagos, contenido publicado, transacciones, archivado e historial preservado tras reembolsos. Suite local: 84 pruebas unitarias/HTTP y 82 de integración aprobadas. Consulta [reglas, uso y verificación](MIS_CURSOS_PROGRESO.md).
+
+La revisión `a7158ebe3e01` ya está publicada en Alwaysdata y Netlify. También pasaron las 82 pruebas de integración en Aiven y las 84 unitarias/HTTP en Node.js 24 de Alwaysdata. Se verificaron el API público, el proxy y el bundle nuevo. El siguiente paso de uso es publicar contenido desde Administración → Contenido de cursos; las inscripciones confirmadas pueden acceder desde Mis cursos.
