@@ -130,9 +130,14 @@ const charge = {
   card: { card_number: '411111XXXXXX1111', brand: 'visa', cvv2: '110', holder_name: 'María José' },
 };
 
-test('El API de pagos solo acepta reserva, token y dispositivo; nunca precio, usuario ni tarjeta', () => {
+test('El API de pagos acepta la reserva y opciones permitidas; nunca precio, usuario ni tarjeta', () => {
   const valid = { reservationId: 1, tokenId: 'tok1234567890', deviceSessionId: 'a'.repeat(32) };
-  assert.deepEqual(validate(paymentSchema, valid), valid);
+  assert.deepEqual(validate(paymentSchema, valid), {
+    ...valid,
+    method: 'card',
+    installments: 1,
+    points: 'NONE',
+  });
   for (const extra of [
     { amount: 1 },
     { userId: 99 },

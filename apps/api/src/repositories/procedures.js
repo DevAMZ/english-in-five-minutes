@@ -1,5 +1,9 @@
 // Nombres y número de parámetros controlados por el código, nunca por HTTP.
 export const procedures = Object.freeze({
+  sp_payment_method_begin: 6,
+  sp_payment_instructions: 7,
+  sp_payment_points: 5,
+  sp_external_refund_complete: 4,
   sp_learning_authorize: 3,
   sp_learning_mine: 4,
   sp_learning_summary: 3,

@@ -6,6 +6,15 @@ export function fail(message, status = 400, type = 'VALIDATION_ERROR', fields) {
 
 export function databaseError(error) {
   const messages = {
+    PAYMENT_METHOD_LOCKED: [
+      409,
+      'Ya existe un intento pendiente con otro método o plazo. Consulta ese pago antes de cambiarlo.',
+    ],
+    EXTERNAL_REFUND_METHOD: [409, 'Los cargos con tarjeta se devuelven mediante Openpay.'],
+    CARD_REFUND_ONLY: [
+      409,
+      'Este método requiere una devolución externa confirmada por administración.',
+    ],
     LEARNING_ACCESS_REQUIRED: [
       403,
       'Necesitas una inscripción confirmada con pago validado para acceder a este curso.',

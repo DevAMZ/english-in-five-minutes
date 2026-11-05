@@ -7,6 +7,8 @@ import { api } from '../../services/api';
 import { scheduleDate } from '../booking/shared';
 import { useAuth } from '../auth/AuthContext';
 import ReviewResolution from './ReviewResolution';
+import PaymentInstructions, { paymentMethodLabel } from './PaymentInstructions';
+import PaymentBrands from './PaymentBrands';
 
 export const paymentLabel = (status) =>
   ({
@@ -98,7 +100,21 @@ export function PaymentPage({ receipt = false }) {
             {payment.course_title_snapshot}
           </h2>
           <Notice success={['paid', 'refunded'].includes(payment.status)}>{data.message}</Notice>
+          {payment.payment_method === 'card' && (
+            <PaymentBrands selected={payment.card_brand || ''} />
+          )}
+          <PaymentInstructions payment={payment} />
           <dl className="payment-facts">
+            <div>
+              <dt>Método de pago</dt>
+              <dd>
+                {paymentMethodLabel(payment.payment_method)}
+                {payment.installments > 1 ? ` · ${payment.installments} meses sin intereses` : ''}
+                {payment.points_mode && payment.points_mode !== 'NONE'
+                  ? ` · ${payment.points_mode === 'MIXED' ? 'Puntos y pesos' : 'Puntos'}`
+                  : ''}
+              </dd>
+            </div>
             <div>
               <dt>Alumno</dt>
               <dd>{payment.student_name}</dd>
@@ -143,6 +159,15 @@ export function PaymentPage({ receipt = false }) {
             )}
           </dl>
           <ReviewResolution payment={payment} user={user} onResolved={setResult} />
+          {payment.points_used != null && (
+            <div className="payment-points-receipt">
+              <p>
+                {payment.points_used} puntos aplicados, equivalentes a{' '}
+                {currency(payment.points_paid_amount)} MXN.
+              </p>
+              {payment.points_caption && <p>{payment.points_caption}</p>}
+            </div>
+          )}
           <div className="payment-actions no-print">
             {['processing', 'pending', 'review'].includes(payment.status) && (
               <>
@@ -155,7 +180,9 @@ export function PaymentPage({ receipt = false }) {
                     href={payment.action_url}
                     referrerPolicy="no-referrer"
                   >
-                    Continuar con mi banco
+                    {payment.payment_method === 'alipay'
+                      ? 'Continuar con Alipay'
+                      : 'Continuar con mi banco'}
                   </a>
                 )}
               </>

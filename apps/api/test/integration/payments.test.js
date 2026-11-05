@@ -100,6 +100,10 @@ async function reviewed(changes = {}) {
 }
 
 before(async () => {
+  // Configuración del comercio simulado; no depende de los plazos del .env personal.
+  config.openpay.installments = [3, 6, 9, 12, 18];
+  config.openpay.minimums = {};
+  config.openpay.alipay = true;
   admin = await mysql.createConnection({
     ...config.db,
     database: undefined,
@@ -1162,5 +1166,444 @@ test('HTTP: una devolución ya realizada se concilia sin enviar otro POST a Open
     assert.equal(result.data.payment.status, 'refunded');
     assert.equal(result.data.payment.provider_refund_id, evidence.refund.id);
     assert.equal(posts, 0);
+  });
+});
+
+async function heldMethod(method = 'store', slot = null) {
+  const user = await newUser(),
+    scheduleId = slot || (await schedule(10));
+  const reservation = first(await call('sp_reservation_hold', [user, scheduleId])).id;
+  const payment = first(
+    await call('sp_payment_method_begin', [user, reservation, orderId(), method, 1, 'NONE']),
+  );
+  return { user, reservation, order: payment.order_id, payment, schedule: scheduleId };
+}
+
+test('Los métodos reutilizan una sola referencia concurrente y no cambian método, plazo ni apartado', async () => {
+  const user = await newUser(),
+    slot = await schedule(10),
+    reservation = first(await call('sp_reservation_hold', [user, slot])).id;
+  const values = await Promise.all(
+    Array.from({ length: 20 }, () =>
+      concurrent('sp_payment_method_begin', [user, reservation, orderId(), 'store', 1, 'NONE']),
+    ),
+  );
+  const rows = values.map(first);
+  assert.equal(new Set(rows.map((row) => row.id)).size, 1);
+  assert.equal(rows.filter((row) => row.created).length, 1);
+  const row = rows[0];
+  assert.equal(row.payment_method, 'store');
+  const [[expiry]] = await admin.execute(
+    'SELECT TIMESTAMPDIFF(SECOND,UTC_TIMESTAMP(),reference_expires_at) AS seconds FROM payment_orders WHERE id=?',
+    [row.id],
+  );
+  assert.ok(expiry.seconds > 86380 && expiry.seconds <= 86400);
+  const checkout = first(await call('sp_payment_checkout', [user, reservation]));
+  assert.equal(checkout.order_id, row.order_id);
+  assert.ok(
+    new Date(checkout.expires_at.replace(' ', 'T') + 'Z').getTime() <
+      new Date(row.reference_expires_at.replace(' ', 'T') + 'Z').getTime(),
+  );
+  await assert.rejects(
+    () =>
+      call('sp_payment_method_begin', [user, reservation, orderId(), 'bank_account', 1, 'NONE']),
+    (error) => error.sqlMessage === 'PAYMENT_METHOD_LOCKED',
+  );
+  for (const [method, count, points] of [
+    ['store', 3, 'NONE'],
+    ['bank_account', 1, 'MIXED'],
+    ['kueski', 1, 'NONE'],
+  ])
+    await assert.rejects(
+      () => call('sp_payment_method_begin', [user, reservation, orderId(), method, count, points]),
+      (error) => error.sqlMessage === 'VALIDATION',
+    );
+});
+
+test('Paynet y SPEI guardan instrucciones autorizadas, conservan UTF-8 y no ejecutan SQL ni conceden acceso pendiente', async () => {
+  for (const method of ['store', 'bank_account']) {
+    const item = await heldMethod(method),
+      provider = providerId();
+    await call('sp_payment_apply', [
+      item.order,
+      provider,
+      '1299.99',
+      'MXN',
+      'in_progress',
+      null,
+      null,
+      null,
+    ]);
+    const reference = 'REF123456',
+      barcode = method === 'store' ? 'https://sandbox-api.openpay.mx/barcode/REF123456' : null,
+      clabe = method === 'bank_account' ? '012914002014112176' : null;
+    const bank = "Banco de prueba ✨ '; DROP TABLE users; --";
+    await call('sp_payment_instructions', [
+      item.order,
+      provider,
+      method,
+      reference,
+      barcode,
+      clabe,
+      bank,
+    ]);
+    const data = first(await call('sp_payment_get', [item.user, item.order]));
+    assert.equal(data.status, 'pending');
+    assert.equal(data.payment_reference, reference);
+    assert.equal(data.payment_bank, bank);
+    assert.equal((await call('sp_learning_mine', [item.user, '', 1, 20]))[1][0].total, 0);
+    await assert.rejects(
+      () =>
+        call('sp_payment_instructions', [
+          item.order,
+          providerId(),
+          method,
+          reference,
+          barcode,
+          clabe,
+          bank,
+        ]),
+      (error) => error.sqlMessage === 'PAYMENT_ID_MISMATCH',
+    );
+    await assert.rejects(
+      () =>
+        call('sp_payment_instructions', [
+          item.order,
+          provider,
+          method,
+          "';DROP TABLE users;--",
+          barcode,
+          clabe,
+          bank,
+        ]),
+      (error) => error.sqlMessage === 'VALIDATION',
+    );
+    await assert.rejects(
+      () => call('sp_refund_begin', [actor, item.order, 'Prueba de devolución']),
+      (error) => error.sqlMessage === 'CARD_REFUND_ONLY',
+    );
+    await expire(item.reservation);
+    await call('sp_payment_apply', [
+      item.order,
+      provider,
+      '1299.99',
+      'MXN',
+      'completed',
+      null,
+      null,
+      null,
+    ]);
+    assert.equal(first(await call('sp_payment_get', [item.user, item.order])).status, 'paid');
+    assert.equal((await call('sp_learning_mine', [item.user, '', 1, 20]))[1][0].total, 1);
+  }
+});
+
+test('Un pago no confirmado no ocupa cupo indefinidamente y el vencimiento permite conciliar un pago tardío sin duplicarlo', async () => {
+  const item = await heldMethod('bank_account'),
+    provider = providerId();
+  await call('sp_payment_apply', [
+    item.order,
+    provider,
+    '1299.99',
+    'MXN',
+    'in_progress',
+    null,
+    null,
+    null,
+  ]);
+  await expire(item.reservation);
+  await call('sp_payment_apply', [
+    item.order,
+    provider,
+    '1299.99',
+    'MXN',
+    'expired',
+    null,
+    null,
+    null,
+  ]);
+  assert.equal(first(await call('sp_payment_get', [item.user, item.order])).status, 'failed');
+  await call('sp_payment_apply', [
+    item.order,
+    provider,
+    '1299.99',
+    'MXN',
+    'completed',
+    null,
+    null,
+    null,
+  ]);
+  assert.equal(first(await call('sp_payment_get', [item.user, item.order])).status, 'paid');
+  await call('sp_payment_apply', [
+    item.order,
+    provider,
+    '1299.99',
+    'MXN',
+    'expired',
+    null,
+    null,
+    null,
+  ]);
+  assert.equal(first(await call('sp_payment_get', [item.user, item.order])).status, 'paid');
+});
+
+test('La devolución externa exige verificación, responsable y evidencia, conserva el historial y es idempotente', async () => {
+  const item = await heldMethod('store'),
+    provider = providerId();
+  await call('sp_reservation_cancel', [item.user, item.reservation]);
+  await call('sp_payment_apply', [
+    item.order,
+    provider,
+    '1299.99',
+    'MXN',
+    'completed',
+    null,
+    null,
+    null,
+  ]);
+  const args = [
+    actor,
+    item.order,
+    'Devolución total recibida por el alumno.',
+    'FOLIO-EXTERNO-2026',
+  ];
+  await assert.rejects(
+    () => call('sp_external_refund_complete', args),
+    (error) => error.sqlMessage === 'PAYMENT_NOT_VERIFIED',
+  );
+  await call('sp_payment_verify', [item.order, provider, '1299.99', 'MXN', 'completed', false]);
+  await assert.rejects(
+    () => call('sp_external_refund_complete', [item.user, ...args.slice(1)]),
+    (error) => error.sqlMessage === 'FORBIDDEN',
+  );
+  await assert.rejects(
+    () => call('sp_external_refund_complete', [...args.slice(0, 3), '']),
+    (error) => error.sqlMessage === 'VALIDATION',
+  );
+  const completed = await Promise.all(
+    Array.from({ length: 10 }, () => concurrent('sp_external_refund_complete', args)),
+  );
+  assert.ok(completed.every((value) => first(value).status === 'refunded'));
+  const saved = first(completed[0]);
+  assert.equal(saved.resolution_kind, 'external_refund');
+  assert.equal(saved.evidence_reference, args[3]);
+  assert.equal(saved.provider_has_refund, 0);
+  await assert.rejects(
+    () => call('sp_external_refund_complete', [...args.slice(0, 3), 'OTRO-FOLIO']),
+    (error) => error.sqlMessage === 'RESOLUTION_EXISTS',
+  );
+  await call('sp_payment_apply', [
+    item.order,
+    provider,
+    '1299.99',
+    'MXN',
+    'completed',
+    null,
+    null,
+    null,
+  ]);
+  assert.equal(first(await call('sp_payment_get', [item.user, item.order])).status, 'refunded');
+  const [[count]] = await admin.execute(
+    "SELECT COUNT(*) AS total FROM audit_logs WHERE entity_id=? AND action='refund.external_recorded'",
+    [saved.id],
+  );
+  assert.equal(count.total, 1);
+});
+
+test('HTTP: emitir y recargar referencias no repite el POST al proveedor ni acepta cambiar el método', async () => {
+  await httpFixture(async ({ request, login, service }) => {
+    const user = await newUser(),
+      reservation = first(await call('sp_reservation_hold', [user, await schedule(10)])).id,
+      cookie = await login(user);
+    let calls = 0,
+      charge;
+    service.provider = {
+      ready() {},
+      async createCharge(body) {
+        calls++;
+        assert.equal(body.method, 'store');
+        assert.equal(body.source_id, undefined);
+        assert.match(body.due_date, /Z$/);
+        charge = {
+          ...chargeData(body.order_id, providerId(), 'in_progress'),
+          method: 'store',
+          card: undefined,
+          payment_method: {
+            reference: 'REF-HTTP',
+            barcode_url: 'https://sandbox-api.openpay.mx/barcode/REF-HTTP',
+          },
+        };
+        return charge;
+      },
+      async getCharge() {
+        return charge;
+      },
+    };
+    const created = await request('/payments', {
+      method: 'POST',
+      cookie,
+      body: { reservationId: reservation, method: 'store' },
+    });
+    assert.equal(created.status, 201);
+    assert.equal(created.data.payment.payment_reference, 'REF-HTTP');
+    const repeated = await request('/payments', {
+      method: 'POST',
+      cookie,
+      body: { reservationId: reservation, method: 'store' },
+    });
+    assert.equal(repeated.status, 200);
+    assert.equal(calls, 1);
+    assert.equal(
+      (
+        await request('/payments', {
+          method: 'POST',
+          cookie,
+          body: { reservationId: reservation, method: 'bank_account' },
+        })
+      ).status,
+      409,
+    );
+    const refreshed = await request('/payments/' + created.data.payment.order_id + '/refresh', {
+      method: 'POST',
+      cookie,
+      body: {},
+    });
+    assert.equal(refreshed.status, 200);
+    assert.equal(calls, 1);
+    assert.equal(
+      (
+        await request('/payments', {
+          method: 'POST',
+          cookie,
+          body: { reservationId: reservation, method: 'store', amount: 1 },
+        })
+      ).status,
+      422,
+    );
+  });
+});
+
+test('HTTP: las opciones de tarjeta usan metadatos de Openpay y no exponen PAN ni permiten suplantar crédito', async () => {
+  await httpFixture(async ({ request, login, service }) => {
+    const user = await newUser(),
+      reservation = first(await call('sp_reservation_hold', [user, await schedule(10)])).id,
+      cookie = await login(user);
+    service.provider = {
+      ready() {},
+      async getToken() {
+        return { card: { brand: 'visa', type: 'debit', card_number: '411111XXXXXX1111' } };
+      },
+    };
+    const body = { reservationId: reservation, tokenId: 'tok1234567890' };
+    assert.equal((await request('/payments/card-options', { method: 'POST', body })).status, 401);
+    const options = await request('/payments/card-options', { method: 'POST', body, cookie });
+    assert.equal(options.status, 200);
+    assert.deepEqual(options.data.card.installments, []);
+    assert.equal(options.data.card.type, 'debit');
+    assert.ok(!JSON.stringify(options.data).includes('XXXXXX'));
+    assert.equal(
+      (
+        await request('/payments/card-options', {
+          method: 'POST',
+          body: { ...body, type: 'credit' },
+          cookie,
+        })
+      ).status,
+      422,
+    );
+    assert.equal(
+      (
+        await request('/payments', {
+          method: 'POST',
+          cookie,
+          body: { ...body, method: 'card', deviceSessionId: 'a'.repeat(32), installments: 18 },
+        })
+      ).status,
+      422,
+    );
+    assert.equal(first(await call('sp_payment_checkout', [user, reservation])).order_id, null);
+  });
+});
+
+test('HTTP: el servidor confirma crédito y envía un único plazo MSI de 18; los puntos se consultan y no se confían al cliente', async () => {
+  await httpFixture(async ({ request, login, service }) => {
+    const user = await newUser(),
+      reservation = first(await call('sp_reservation_hold', [user, await schedule(10)])).id,
+      cookie = await login(user);
+    let sent, charge;
+    service.provider = {
+      ready() {},
+      async getToken() {
+        return { card: { brand: 'visa', type: 'credit', card_number: '424242XXXXXX4242' } };
+      },
+      async getTokenPoints() {
+        return [];
+      },
+      async createCharge(body) {
+        sent = body;
+        charge = { ...chargeData(body.order_id, providerId()), payment_plan: { payments: 18 } };
+        return charge;
+      },
+    };
+    const body = { reservationId: reservation, tokenId: 'tok1234567890' };
+    const response = await request('/payments/card-options', { method: 'POST', cookie, body });
+    assert.equal(response.status, 200);
+    assert.ok(response.data.card.installments.includes(18));
+    const payment = await request('/payments', {
+      method: 'POST',
+      cookie,
+      body: { ...body, deviceSessionId: 'a'.repeat(32), installments: 18 },
+    });
+    assert.equal(payment.status, 201);
+    assert.equal(payment.data.payment.status, 'paid');
+    assert.deepEqual(sent.payment_plan, { payments: 18 });
+    assert.equal(sent.payment_plan.payments_type, undefined);
+  });
+});
+
+test('Los comprobantes con puntos conservan importes y leyenda; una evidencia inválida no confirma el pago', async () => {
+  await httpFixture(async ({ request, login, service }) => {
+    const user = await newUser(),
+      reservation = first(await call('sp_reservation_hold', [user, await schedule(10)])).id,
+      cookie = await login(user);
+    service.provider = {
+      ready() {},
+      async getToken() {
+        return { card: { brand: 'visa', type: 'credit', card_number: '424242XXXXXX4242' } };
+      },
+      async getTokenPoints() {
+        return [{ points_type: 'BBVA', remaining_mxn: '2000.00' }];
+      },
+      async createCharge(body) {
+        assert.equal(body.use_card_points, 'MIXED');
+        return {
+          ...chargeData(body.order_id, providerId()),
+          card_points: { used: 100, amount: 50, caption: 'Confirmación de puntos ✨' },
+        };
+      },
+    };
+    const body = { reservationId: reservation, tokenId: 'tok1234567890' };
+    const options = await request('/payments/card-options', { method: 'POST', cookie, body });
+    assert.equal(options.data.card.points_full_payment, true);
+    const result = await request('/payments', {
+      method: 'POST',
+      cookie,
+      body: { ...body, deviceSessionId: 'a'.repeat(32), points: 'MIXED' },
+    });
+    assert.equal(result.status, 201);
+    assert.equal(result.data.payment.status, 'paid');
+    assert.equal(result.data.payment.points_used, 100);
+    assert.equal(result.data.payment.points_caption, 'Confirmación de puntos ✨');
+    await assert.rejects(
+      () =>
+        call('sp_payment_points', [
+          result.data.payment.order_id,
+          result.data.payment.provider_id,
+          100,
+          '9999.99',
+          'Falso',
+        ]),
+      (error) => error.sqlMessage === 'VALIDATION',
+    );
   });
 });

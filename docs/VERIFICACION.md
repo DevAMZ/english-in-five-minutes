@@ -1,5 +1,13 @@
 # Verificación del proyecto
 
+## Métodos de pago y MSI — 4 de noviembre de 2026
+
+Pasaron 88 pruebas unitarias/HTTP y 90 de integración en MySQL local; las mismas 90 de integración pasaron en Aiven. Migraciones 019–020 aplicadas en ambas bases, sin cambiar las anteriores. Se comprobaron referencias concurrentes e idempotentes, límites de vigencia, rechazo de cambios de método, pagos tardíos, cupos, permisos, inyección SQL, planes MSI, puntos y registro de devolución externa con evidencia.
+
+La revisión visual con cuentas y MySQL temporales comprobó los cuatro métodos, logos originales, preparación de crédito y débito, selector de plazos, referencias persistentes, impresión, redirección Alipay y devolución externa con folio. SPEI se revisó también en móvil sin desbordamiento horizontal. Los cobros de esa revisión fueron simulados; la tokenización y clasificación de crédito/débito consultaron Openpay sandbox real. El entorno temporal se eliminó al finalizar.
+
+Contra el proveedor real se crearon referencias Paynet/SPEI y una continuación Alipay, con HTTP 200. Los planes de 3, 6, 9 y 12 meses generaron cargos pendientes de 3D Secure. El plazo de 18 meses fue rechazado como no configurado, aunque el usuario lo habilitó en Configuraciones del portal sandbox. Solo se activan 3, 6, 9 y 12 en esta entrega. No se liquidaron esos cargos ni se hicieron pagos reales. Consulta [el alcance y la configuración](METODOS_PAGO_OPENPAY.md).
+
 ## Mis cursos y progreso — 4 de noviembre de 2026
 
 Pasaron 84 pruebas unitarias/HTTP en local y 82 de integración contra MySQL local; las mismas 82 de integración pasaron contra Aiven MySQL 8.4.11 en bases temporales. Las migraciones nuevas 017–018 se aplicaron después en las bases personal local y remota; ambas conexiones con la cuenta limitada pasaron el diagnóstico. No se cambiaron las migraciones anteriores, las contraseñas ni las semillas.

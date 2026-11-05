@@ -1,0 +1,71 @@
+# Métodos de pago de Openpay en sandbox
+
+## Alcance
+
+El checkout personalizado incorpora tarjeta, efectivo Paynet, transferencia SPEI y Alipay. La tarjeta permite seleccionar meses sin intereses y puntos únicamente cuando la información del proveedor los admite. Kueski Pay queda excluido por petición del usuario. Los cobros de producción continúan bloqueados.
+
+Se conservan el precio histórico de la reserva, la autenticación, la verificación del cargo contra Openpay, los cupos, los casos en revisión y el acceso a Mis cursos. Emitir una referencia no confirma la inscripción ni concede acceso al aula.
+
+## Reglas aprobadas
+
+- Las referencias Paynet y SPEI se solicitan con vigencia de hasta 24 horas, limitada por el inicio del horario. El apartado conserva sus 15 minutos. Un pago posterior se confirma únicamente si cumple las reglas vigentes y hay cupo; en caso contrario pasa a revisión.
+- Una reserva mantiene un único intento activo. Recargar reutiliza la orden y la referencia; cambiar de método, plazo o modalidad de puntos durante un intento activo se rechaza. Un resultado incierto nunca autoriza repetir el POST al proveedor.
+- El vencimiento solicitado no equivale a una confirmación inmediata de cancelación bancaria. Se consulta el estado real; los eventos atrasados no revierten pagos confirmados y un pago tardío conserva las reglas de cupo y revisión.
+- Los reembolsos automáticos de la API solo se solicitan para tarjetas. Los pagos por otros métodos que necesitan devolución permanecen en revisión hasta que un superadministrador registre la devolución externa completada, su motivo y el folio del comprobante. Este registro no transfiere dinero ni afirma que Openpay haya realizado la devolución.
+- Los planes MSI admiten 3, 6, 9, 12 o 18 pagos en el código. Solo se activan los plazos verificados. El backend consulta el token en Openpay y oculta MSI para débito o tipo desconocido. Los mínimos adicionales del comercio son configurables y el emisor conserva la decisión final de aprobación.
+
+## Tarjetas y mensualidades
+
+Los logos originales de Visa, Mastercard, American Express y Carnet se sirven desde el proyecto. Sus fuentes están documentadas en `apps/web/public/payment-brands/SOURCES.md`. La marca reconocida por el SDK no se usa para deducir crédito o débito.
+
+El formulario tokeniza directamente con Openpay y después consulta `/api/payments/card-options`. El servidor devuelve únicamente marca, tipo, últimos cuatro dígitos y opciones verificadas. Los números completos y el CVV no pasan al API de la academia ni se guardan en MySQL. Al preparar la tarjeta se limpian los campos sensibles. El token queda solo en memoria del formulario.
+
+La petición de un cobro envía **un solo plazo**, elegido por el alumno:
+
+```json
+{
+  "payment_plan": {
+    "payments": 3
+  }
+}
+```
+
+No se envía `"3,6,9,12"` como si fuera un plazo. En las pruebas de esta API, omitir `payments_type` fue aceptado y la respuesta devolvió `payments_type: "without_interest"`. El backend vuelve a comprobar elegibilidad antes del cobro; el webhook exige que el plan recibido coincida con el solicitado antes de confirmar la inscripción.
+
+Configuración privada:
+
+```dotenv
+OPENPAY_INSTALLMENTS=3,6,9,12
+OPENPAY_INSTALLMENT_MINIMUMS={}
+OPENPAY_ALIPAY_ENABLED=true
+```
+
+`OPENPAY_INSTALLMENTS` vacío desactiva MSI. `OPENPAY_INSTALLMENT_MINIMUMS` puede contener mínimos comunicados por el comercio/proveedor, por ejemplo un objeto por plazo; vacío no añade un mínimo propio de la academia. No se presentan importes inventados como condiciones bancarias. Los errores definitivos de promoción —incluidos 3201, 3203, 3204 y 3205— permiten volver al checkout sin dejar un intento incierto ni repetir un cargo.
+
+El usuario confirmó que activó hasta 18 meses en Configuraciones del portal sandbox. En la prueba con la tarjeta ficticia de crédito, Openpay aceptó 3, 6, 9 y 12 meses por $1,299 MXN y devolvió el plan sin intereses. Para 18 meses devolvió HTTP 422, código 1003: `You don't have this payment plan configured`, también al probar $1,899 MXN. Por eso la configuración de esta entrega activa únicamente 3, 6, 9 y 12; 18 queda soportado en código para activarlo cuando el proveedor lo acepte. Los intentos aceptados llegaron a `charge_pending`; esto verifica la creación del plan y no equivale a autenticación bancaria o liquidación completada.
+
+Las consultas reales del token clasificaron `4111 1111 1111 1111` como débito y `4242 4242 4242 4242` como crédito en esta cuenta sandbox. Se utilizaron mes 12, año 29 y CVV 110 para las pruebas ficticias. Estos ejemplos no sirven para cobros reales.
+
+## Puntos
+
+Se consulta `/tokens/{TOKEN_ID}/points` con la llave privada en el servidor. Si el proveedor rechaza la consulta, no hay saldo positivo o no puede verificarse, la opción se oculta. Se ofrece puntos y pesos; solo se ofrece pagar todo con puntos cuando el saldo consultado cubre el total. Los puntos no se combinan con MSI en esta entrega.
+
+El servidor valida la evidencia `card_points` del cargo completado y conserva puntos usados, equivalente en MXN y leyenda del proveedor para el comprobante. No se confirma un cobro que afirme usar puntos sin esa evidencia. El saldo y la aplicación final siguen dependiendo del proveedor.
+
+## Paynet, SPEI y Alipay
+
+El API calcula el importe y el vencimiento. Paynet muestra la referencia y un código de barras; SPEI muestra banco, CLABE y referencia. Ambos permiten imprimir las instrucciones y consultar el estado. La URL del código de barras se restringe al host sandbox de Openpay y su ruta de códigos. Los enlaces de continuación se validan antes de mostrarse.
+
+Alipay se habilita mediante configuración después de comprobar disponibilidad. Continúa mediante la URL de redirección devuelta por Openpay; el retorno del navegador nunca confirma el pago por sí solo. Su vencimiento se limita al apartado vigente y al inicio del horario.
+
+Los eventos `charge.*` y `spei.received` autenticados consultan el cargo real; el cuerpo del webhook no decide orden, importe, estado, mensualidades ni método. El método del proveedor debe coincidir con el que se guardó al iniciar la orden.
+
+## Persistencia y pruebas
+
+Las migraciones nuevas 019–020 añaden el método, plazo, modalidad y evidencia de puntos, vigencia e instrucciones de pago, y el folio de devolución externa. Utilizan INT y procedimientos parametrizados. Las migraciones anteriores y los pagos históricos se conservan; los registros anteriores tienen tarjeta como método y una sola exhibición por defecto.
+
+La suite pasó con **88 pruebas unitarias/HTTP y 90 de integración** en MySQL local. Las mismas 90 de integración pasaron en Aiven. Se comprobaron concurrencia al iniciar referencias, reutilización, prohibición de cambiar método, pagos tardíos, permisos, inyección SQL, evidencia de puntos, MSI, estados terminales y devolución externa idempotente. La revisión visual usa MySQL temporal y cobros simulados; la tokenización y consulta de tipo de tarjeta se hicieron con Openpay sandbox real.
+
+También se generaron referencias y una URL Alipay contra la cuenta sandbox real: los tres métodos respondieron HTTP 200 con instrucciones válidas. No se realizaron pagos reales en tiendas o bancos. Los registros de prueba del proveedor se identifican como pruebas sandbox sin inscripción; sus identificadores se conservan únicamente en `.local`, fuera de Git.
+
+Fuentes: [API de Openpay](https://documents.openpay.mx/docs/api/index.html?javascript), [errores y promociones](https://documents.openpay.mx/docs/errors), [configuración de métodos y puntos](https://documents.openpay.mx/docs/woocommerce).

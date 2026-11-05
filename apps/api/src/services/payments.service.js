@@ -3,6 +3,7 @@ import { config } from '../config.js';
 import { call, first, paginated } from '../repositories/procedures.js';
 import { requireRole, hash } from '../lib/security.js';
 import { fail } from '../lib/errors.js';
+import { cardOptions, requireCardPlan } from '../lib/payment-options.js';
 import {
   createOpenpayClient,
   sandboxReady,
@@ -10,6 +11,8 @@ import {
   verifiedRefund,
   OpenpayError,
   declineMessage,
+  paymentInstructions,
+  verifiedPoints,
 } from '../lib/openpay.js';
 import { validate } from '../validators/index.js';
 import {
@@ -22,6 +25,8 @@ import {
   reassignSchema,
   refundSchema,
   resolutionSchedulesSchema,
+  cardOptionsSchema,
+  externalRefundSchema,
 } from '../validators/payments.js';
 
 const reviewMessages = {
@@ -40,16 +45,27 @@ function paymentResult(payment) {
   const messages = {
     processing:
       'Estamos verificando el resultado con Openpay. Consulta el estado antes de intentar otro pago.',
-    pending: payment.action_url
-      ? 'Continúa con la verificación de tu banco para terminar el pago.'
-      : 'Openpay está procesando el pago. Actualiza el estado en unos momentos.',
+    pending:
+      payment.payment_method === 'store'
+        ? 'Tu referencia Paynet está lista. Tu inscripción se confirmará cuando Openpay notifique el pago y haya cupo.'
+        : payment.payment_method === 'bank_account'
+          ? 'Realiza la transferencia con estos datos. Generar la referencia no confirma tu inscripción.'
+          : payment.action_url
+            ? 'Continúa en Openpay para terminar el pago.'
+            : 'Openpay está procesando el pago. Actualiza el estado en unos momentos.',
     paid:
       payment.resolution_kind === 'reassign'
         ? 'La revisión quedó resuelta. Tu inscripción está confirmada en el nuevo horario.'
         : 'Pago confirmado. Tu inscripción está lista.',
-    failed: declineMessage(payment.reason),
+    failed:
+      payment.payment_method && payment.payment_method !== 'card'
+        ? 'Este intento fue rechazado, cancelado o venció. Puedes elegir otro método mientras tu apartado siga vigente.'
+        : declineMessage(payment.reason),
     review: reviewMessages[payment.reason] || 'Este pago necesita una revisión administrativa.',
-    refunded: 'Openpay confirmó la devolución total en sandbox. Esta revisión quedó resuelta.',
+    refunded:
+      payment.resolution_kind === 'external_refund'
+        ? 'Administración registró la devolución externa con su referencia de confirmación.'
+        : 'Openpay confirmó la devolución total en sandbox. Esta revisión quedó resuelta.',
   };
   return {
     payment,
@@ -72,6 +88,9 @@ export default {
           sandbox: true,
           merchantId: enabled ? config.openpay.merchantId : null,
           publicKey: enabled ? config.openpay.publicKey : null,
+          methods: enabled
+            ? ['card', 'store', 'bank_account', ...(config.openpay.alipay ? ['alipay'] : [])]
+            : [],
         };
       },
     },
@@ -82,6 +101,32 @@ export default {
         return { reservation: first(await call(ctx, 'sp_payment_checkout', [user.id, id])) };
       },
     },
+    cardOptions: {
+      async handler(ctx) {
+        const user = requireRole(ctx);
+        const { reservationId, tokenId } = validate(cardOptionsSchema, ctx.params);
+        const reservation = first(await call(ctx, 'sp_payment_checkout', [user.id, reservationId]));
+        if (reservation.status !== 'held' || reservation.order_id)
+          throw fail(
+            'El apartado ya no permite preparar otra tarjeta.',
+            409,
+            'PAYMENT_RESERVATION_EXPIRED',
+          );
+        await this.limit(ctx, user.id);
+        try {
+          return {
+            card: await this.cardOptions(tokenId, reservation.price_snapshot),
+          };
+        } catch (error) {
+          if (!(error instanceof OpenpayError)) throw error;
+          throw fail(
+            'No se pudieron verificar las opciones de esta tarjeta. Inténtalo de nuevo.',
+            422,
+            'CARD_OPTIONS_UNAVAILABLE',
+          );
+        }
+      },
+    },
     pay: {
       timeout: 30000,
       async handler(ctx) {
@@ -89,33 +134,66 @@ export default {
         const data = validate(paymentSchema, ctx.params);
         this.provider.ready();
         await this.limit(ctx, user.id);
+        if (data.method === 'alipay' && !config.openpay.alipay)
+          throw fail(
+            'Alipay no está habilitado para este comercio.',
+            422,
+            'PAYMENT_METHOD_UNAVAILABLE',
+          );
+        if (data.method === 'card' && (data.installments > 1 || data.points !== 'NONE')) {
+          const reservation = first(
+            await call(ctx, 'sp_payment_checkout', [user.id, data.reservationId]),
+          );
+          if (!reservation.order_id) {
+            const card = await this.cardOptions(data.tokenId, reservation.price_snapshot);
+            requireCardPlan(card, data.installments, data.points);
+          }
+        }
         const order = first(
-          await call(ctx, 'sp_payment_begin', [
+          await call(ctx, 'sp_payment_method_begin', [
             user.id,
             data.reservationId,
             `eifm_${randomBytes(16).toString('hex')}`,
+            data.method,
+            data.installments,
+            data.points,
           ]),
         );
         if (order.created) {
           try {
             const charge = await this.provider.createCharge(
               {
-                method: 'card',
-                source_id: data.tokenId,
+                method: order.payment_method,
                 amount: Number(order.amount),
                 currency: 'MXN',
                 description: `Inscripción: ${order.course_title_snapshot}`,
                 order_id: order.order_id,
-                device_session_id: data.deviceSessionId,
                 customer: {
                   name: order.first_name,
                   last_name: order.last_name,
                   email: order.email,
                   ...(order.phone ? { phone_number: order.phone } : {}),
                 },
-                capture: true,
-                use_3d_secure: true,
-                redirect_url: `${config.appUrl}/pagos/${order.order_id}`,
+                ...(order.payment_method === 'card'
+                  ? {
+                      source_id: data.tokenId,
+                      device_session_id: data.deviceSessionId,
+                      capture: true,
+                      use_3d_secure: true,
+                      redirect_url: `${config.appUrl}/pagos/${order.order_id}`,
+                      ...(order.installments > 1
+                        ? { payment_plan: { payments: order.installments } }
+                        : {}),
+                      ...(order.points_mode !== 'NONE'
+                        ? { use_card_points: order.points_mode }
+                        : {}),
+                    }
+                  : {
+                      due_date: order.reference_expires_at.replace(' ', 'T') + 'Z',
+                      ...(order.payment_method === 'alipay'
+                        ? { redirect_url: `${config.appUrl}/pagos/${order.order_id}` }
+                        : {}),
+                    }),
               },
               ctx.meta.ip,
             );
@@ -228,6 +306,12 @@ export default {
         const { orderId, reason } = validate(refundSchema, ctx.params);
         this.provider.ready();
         const payment = first(await call(ctx, 'sp_payment_get', [actor.id, orderId]));
+        if (payment.payment_method && payment.payment_method !== 'card')
+          throw fail(
+            'Este pago requiere registrar una devolución externa confirmada.',
+            409,
+            'CARD_REFUND_ONLY',
+          );
         let verified;
         if (!payment.resolution_id) verified = await this.verifyForResolution(ctx, payment);
         const operation = first(await call(ctx, 'sp_refund_begin', [actor.id, orderId, reason]));
@@ -255,6 +339,31 @@ export default {
           }
         }
         return paymentResult(first(await call(ctx, 'sp_payment_get', [actor.id, orderId])));
+      },
+    },
+    externalRefund: {
+      timeout: 30000,
+      async handler(ctx) {
+        const actor = requireRole(ctx, ['superadmin']);
+        const data = validate(externalRefundSchema, ctx.params);
+        const payment = first(await call(ctx, 'sp_payment_get', [actor.id, data.orderId]));
+        if (payment.payment_method === 'card')
+          throw fail(
+            'Utiliza el reembolso de Openpay para cargos con tarjeta.',
+            409,
+            'EXTERNAL_REFUND_METHOD',
+          );
+        if (!payment.resolution_id) await this.verifyForResolution(ctx, payment);
+        return paymentResult(
+          first(
+            await call(ctx, 'sp_external_refund_complete', [
+              actor.id,
+              data.orderId,
+              data.reason,
+              data.evidence,
+            ]),
+          ),
+        );
       },
     },
     webhook: {
@@ -293,7 +402,10 @@ export default {
         if (event.type === 'verification') {
           if (!event.verification_code) throw fail('Falta el código de verificación.', 422);
           await call(ctx, 'sp_openpay_verification_save', [event.verification_code]);
-        } else if (event.type.startsWith('charge.') && event.transaction) {
+        } else if (
+          (event.type.startsWith('charge.') || event.type === 'spei.received') &&
+          event.transaction
+        ) {
           // No se confía en el estado, importe ni orden del cuerpo del webhook.
           const charge = await this.provider.getCharge(event.transaction.id);
           const order = first(await call(ctx, 'sp_payment_lookup', [charge.order_id || '']));
@@ -310,12 +422,67 @@ export default {
     },
   },
   methods: {
+    async cardOptions(tokenId, amount) {
+      const card = cardOptions(await this.provider.getToken(tokenId), amount, config.openpay);
+      if (typeof this.provider.getTokenPoints === 'function') {
+        card.points = false;
+        try {
+          const result = await this.provider.getTokenPoints(tokenId);
+          const values = Array.isArray(result) ? result : [result];
+          const balance = values.find(
+            (value) =>
+              value &&
+              /^\d{1,8}(\.\d{1,2})?$/.test(String(value.remaining_mxn)) &&
+              Number(value.remaining_mxn) > 0,
+          );
+          if (balance) {
+            card.points = true;
+            card.points_balance = Number(balance.remaining_mxn);
+            card.points_full_payment = card.points_balance >= Number(amount);
+          }
+        } catch (error) {
+          if (!(error instanceof OpenpayError)) throw error;
+        }
+      }
+      return card;
+    },
     async observe(ctx, charge, orderId) {
-      const values = verifiedCharge(charge, orderId);
+      const order = first(await call(ctx, 'sp_payment_lookup', [orderId]));
+      if (!order) return;
+      const method = order.payment_method || 'card';
+      const values = verifiedCharge(charge, orderId, method);
+      const instructions = method === 'card' ? null : paymentInstructions(charge);
+      const points = method === 'card' ? verifiedPoints(charge, order.points_mode || 'NONE') : null;
+      if (
+        method === 'card' &&
+        order.installments > 1 &&
+        Number(charge.payment_plan?.payments) !== order.installments
+      )
+        throw new OpenpayError('provider_plan_mismatch');
       // Una devolución adjunta nunca puede confirmar una inscripción nueva.
       if (charge.refund || charge.status === 'refunded') values[4] = 'refunded';
       await call(ctx, 'sp_payment_apply', values);
-      const refund = verifiedRefund(charge, orderId);
+      if (points)
+        await call(ctx, 'sp_payment_points', [
+          orderId,
+          charge.id,
+          points.used,
+          points.amount,
+          points.caption,
+        ]);
+      if (method !== 'card') {
+        const details = instructions;
+        await call(ctx, 'sp_payment_instructions', [
+          orderId,
+          charge.id,
+          method,
+          details.reference,
+          details.barcode,
+          details.clabe,
+          details.bank,
+        ]);
+      }
+      const refund = method === 'card' ? verifiedRefund(charge, orderId) : null;
       await call(ctx, 'sp_payment_verify', [
         orderId,
         charge.id,

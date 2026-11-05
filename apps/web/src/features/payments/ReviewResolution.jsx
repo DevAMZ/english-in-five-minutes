@@ -30,8 +30,13 @@ export default function ReviewResolution({ payment, user, onResolved }) {
       return;
     }
     const reason = new FormData(event.currentTarget).get('reason').trim();
+    const evidence = new FormData(event.currentTarget).get('evidence')?.trim();
     if (!reason) {
       setError(new Error('Escribe el motivo de la resolución.'));
+      return;
+    }
+    if (mode === 'external-refund' && (!evidence || evidence.length < 3)) {
+      setError(new Error('Escribe el folio o la referencia del comprobante de devolución.'));
       return;
     }
     locked.current = true;
@@ -43,6 +48,7 @@ export default function ReviewResolution({ payment, user, onResolved }) {
         body: {
           reason,
           ...(mode === 'reassign' ? { scheduleId: selected.id } : { confirm: true }),
+          ...(mode === 'external-refund' ? { evidence } : {}),
         },
       });
       onResolved(result);
@@ -73,6 +79,12 @@ export default function ReviewResolution({ payment, user, onResolved }) {
                 : 'Reembolso en verificación'}
           </h3>
           <dl className="payment-facts">
+            {payment.resolution_kind === 'external_refund' && (
+              <div>
+                <dt>Referencia de devolución externa</dt>
+                <dd>{payment.evidence_reference}</dd>
+              </div>
+            )}
             <div>
               <dt>Responsable</dt>
               <dd>{payment.resolution_actor}</dd>
@@ -131,16 +143,21 @@ export default function ReviewResolution({ payment, user, onResolved }) {
         <section className="resolution-history no-print">
           <h3>Resolver esta revisión</h3>
           <p>
-            Elige otro horario del mismo curso o solicita la devolución total en sandbox. Cada pago
+            Elige otro horario del mismo curso o resuelve la devolución total en sandbox. Cada pago
             admite una resolución y conserva el historial original.
           </p>
           <div className="payment-actions">
             <Button variant="secondary" onClick={() => open('reassign')}>
               Reasignar horario
             </Button>
-            {user.role === 'superadmin' && (
-              <Button onClick={() => open('refund')}>Reembolsar en sandbox</Button>
-            )}
+            {user.role === 'superadmin' &&
+              (payment.payment_method && payment.payment_method !== 'card' ? (
+                <Button onClick={() => open('external-refund')}>
+                  Registrar devolución externa
+                </Button>
+              ) : (
+                <Button onClick={() => open('refund')}>Reembolsar en sandbox</Button>
+              ))}
           </div>
         </section>
       ) : null}
@@ -149,7 +166,9 @@ export default function ReviewResolution({ payment, user, onResolved }) {
           title={
             mode === 'reassign'
               ? 'Reasignar la inscripción'
-              : 'Confirmar reembolso total en sandbox'
+              : mode === 'external-refund'
+                ? 'Registrar devolución externa confirmada'
+                : 'Confirmar reembolso total en sandbox'
           }
           onClose={() => {
             if (!locked.current) setMode('');
@@ -200,8 +219,9 @@ export default function ReviewResolution({ payment, user, onResolved }) {
             ) : (
               <>
                 <Notice>
-                  Esta acción solicita una devolución total en Openpay sandbox. El servidor verifica
-                  el importe del cargo antes de enviarla.
+                  {mode === 'external-refund'
+                    ? 'Esta acción registra una devolución realizada por fuera de Openpay. Confirma que ya fue completada por el importe total verificado y conserva su comprobante.'
+                    : 'Esta acción solicita una devolución total en Openpay sandbox. El servidor verifica el importe del cargo antes de enviarla.'}
                 </Notice>
                 <p>
                   <strong>{payment.course_title_snapshot}</strong> · Reserva #
@@ -231,11 +251,28 @@ export default function ReviewResolution({ payment, user, onResolved }) {
               />
             </label>
             <div className="modal-actions">
+              {mode === 'external-refund' && (
+                <div className="external-refund-evidence">
+                  <label className="field">
+                    <span>Folio o referencia del comprobante de devolución</span>
+                    <input name="evidence" minLength={3} maxLength={120} required disabled={busy} />
+                    <small>Conserva el comprobante que acredita la devolución total.</small>
+                  </label>
+                  <label>
+                    <input type="checkbox" required disabled={busy} /> Confirmo que la devolución
+                    total ya se completó por fuera de Openpay.
+                  </label>
+                </div>
+              )}
               <Button type="button" variant="secondary" disabled={busy} onClick={() => setMode('')}>
                 Volver
               </Button>
               <Button type="submit" loading={busy} disabled={mode === 'reassign' && !selected}>
-                {mode === 'reassign' ? 'Confirmar reasignación' : 'Sí, devolver el importe total'}
+                {mode === 'reassign'
+                  ? 'Confirmar reasignación'
+                  : mode === 'external-refund'
+                    ? 'Registrar devolución confirmada'
+                    : 'Sí, devolver el importe total'}
               </Button>
             </div>
           </form>

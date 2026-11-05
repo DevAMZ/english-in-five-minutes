@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { mailSettings, assertMailReady } from './lib/mail-settings.js';
 import { loadApiEnvironment } from './lib/environment.js';
 import { databaseTls } from './lib/database-tls.js';
+import { paymentOptions } from './lib/payment-options.js';
 
 export const projectRoot = fileURLToPath(new URL('../../../', import.meta.url));
 const environmentFile = loadApiEnvironment(fileURLToPath(new URL('../', import.meta.url)));
@@ -26,6 +27,7 @@ export const config = Object.freeze({
     sandbox: process.env.OPENPAY_SANDBOX === 'true',
     webhookUser: process.env.OPENPAY_WEBHOOK_USER || '',
     webhookPassword: process.env.OPENPAY_WEBHOOK_PASSWORD || '',
+    ...paymentOptions(),
   },
   db: {
     host: process.env.DB_HOST || '127.0.0.1',

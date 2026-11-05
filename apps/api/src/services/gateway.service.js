@@ -88,6 +88,7 @@ export default {
           'GET payments/config': 'payments.configuration',
           'GET reservations/:id/checkout': 'payments.checkout',
           'POST payments': 'payments.pay',
+          'POST payments/card-options': 'payments.cardOptions',
           'GET payments': 'payments.mine',
           'GET payments/:orderId': 'payments.get',
           'POST payments/:orderId/refresh': 'payments.refresh',
@@ -95,6 +96,7 @@ export default {
           'GET admin/payments/:orderId/schedules': 'payments.resolutionSchedules',
           'POST admin/payments/:orderId/reassign': 'payments.reassign',
           'POST admin/payments/:orderId/refund': 'payments.refund',
+          'POST admin/payments/:orderId/external-refund': 'payments.externalRefund',
           'GET admin/payments-webhook-verification': 'payments.webhookVerification',
         },
         async onBeforeCall(ctx, route, req, res) {

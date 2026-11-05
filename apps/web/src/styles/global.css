@@ -2627,6 +2627,107 @@ td small {
   margin: 10px 0;
   overflow-wrap: anywhere;
 }
+.payment-brands {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 22px 0;
+  align-items: center;
+}
+.payment-brands > span {
+  display: grid;
+  place-items: center;
+  padding: 7px;
+  border: 1px solid #dce5d6;
+  border-radius: 8px;
+  background: #fff;
+}
+.payment-brands > span.selected {
+  border-color: #1b493c;
+  box-shadow: 0 0 0 1px #1b493c;
+}
+.payment-brands img {
+  width: 58px;
+  height: 36px;
+  object-fit: contain;
+}
+.payment-methods {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.payment-methods button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #dce5d6;
+  color: #153f35;
+  background: #fff;
+  text-align: left;
+  font: inherit;
+}
+.payment-methods button[aria-pressed='true'] {
+  background: #ecf3e5;
+  border-color: #73905e;
+}
+.payment-methods svg {
+  flex-shrink: 0;
+}
+.alternative-payment p {
+  margin: 20px 0;
+}
+.payment-instructions {
+  margin: 30px 0;
+  padding: 25px;
+  border: 1px solid #dce5d6;
+  border-radius: 14px;
+  background: #f8faf5;
+}
+.payment-reference {
+  font-family: monospace;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.payment-barcode {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 24px 0;
+  background: white;
+}
+@media print {
+  body:has(.payment-instructions) header,
+  body:has(.payment-instructions) footer,
+  body:has(.payment-instructions) .no-print {
+    display: none !important;
+  }
+  body:has(.payment-instructions) .section-space {
+    padding: 0;
+  }
+  .payment-instructions {
+    break-inside: avoid;
+    background: #fff;
+    border: 1px solid #ccc;
+  }
+}
+.external-refund-evidence {
+  flex-basis: 100%;
+  display: grid;
+  gap: 18px;
+  margin-bottom: 20px;
+}
+@media (max-width: 420px) {
+  .payment-methods {
+    grid-template-columns: 1fr;
+  }
+  .payment-instructions {
+    padding: 18px;
+  }
+}
 .learning-actions {
   display: flex;
   flex-wrap: wrap;

@@ -55,3 +55,9 @@ La revisión utilizada en esa verificación fue `389ae898e675`. Pasaron 78 prueb
 Con las reglas aprobadas por el usuario, se implementaron Mis cursos, aula de lecciones, progreso persistente y administración de módulos y lecciones. Las migraciones 017–018 incorporan acceso derivado de inscripciones y pagos, contenido publicado, transacciones, archivado e historial preservado tras reembolsos. Suite local: 84 pruebas unitarias/HTTP y 82 de integración aprobadas. Consulta [reglas, uso y verificación](MIS_CURSOS_PROGRESO.md).
 
 La revisión `a7158ebe3e01` ya está publicada en Alwaysdata y Netlify. También pasaron las 82 pruebas de integración en Aiven y las 84 unitarias/HTTP en Node.js 24 de Alwaysdata. Se verificaron el API público, el proxy y el bundle nuevo. El siguiente paso de uso es publicar contenido desde Administración → Contenido de cursos; las inscripciones confirmadas pueden acceder desde Mis cursos.
+
+## Métodos de pago, MSI y puntos
+
+Implementados tarjeta, Paynet, SPEI y Alipay, logos oficiales de las cuatro marcas documentadas, detección de crédito/débito desde el token, MSI y puntos condicionados a la respuesta del proveedor. Las referencias conservan el intento activo y su vencimiento; los pagos tardíos siguen las reglas aprobadas. Las devoluciones externas requieren superadministrador y folio de confirmación. Kueski Pay queda excluido.
+
+Migraciones 019–020 aplicadas y 88 pruebas unitarias/HTTP más 90 de integración aprobadas en local; las 90 de integración también pasaron en Aiven. Se verificó la creación real de referencias y planes de 3, 6, 9 y 12 meses en sandbox. El proveedor rechazó 18 meses para la tarjeta probada; se conserva la implementación sin activar ese plazo. Consulta [los métodos y su verificación](METODOS_PAGO_OPENPAY.md).
