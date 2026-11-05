@@ -19,6 +19,8 @@
     "db:check": "npm run db:check -w @eifm/api",
     "db:setup": "npm run db:setup -w @eifm/api",
     "db:seed": "npm run db:seed -w @eifm/api",
+    "db:seed:learning": "node apps/api/scripts/learning-demo.mjs --apply",
+    "db:seed:learning:aiven": "node apps/api/scripts/learning-demo.mjs --aiven --apply",
     "db:probe:aiven": "npm run db:probe:aiven -w @eifm/api",
     "db:setup:aiven": "npm run db:setup:aiven -w @eifm/api",
     "db:check:aiven": "npm run db:check:aiven -w @eifm/api",

@@ -95,6 +95,8 @@ Para administrar clases y apartados, consulta [Horarios, cupos y reservas](docs/
 
 Para gestionar módulos, publicar lecciones y consultar el avance del alumno, consulta [Mis cursos y progreso](docs/MIS_CURSOS_PROGRESO.md).
 
+Los tres cursos ya incluyen seis lecciones de demostración cada uno, cargadas en local y Aiven. La carga opcional se puede repetir con `npm run db:seed:learning` o `npm run db:seed:learning:aiven`; conserva los elementos existentes. Consulta los detalles y las condiciones de repetición en la misma guía.
+
 Para probar inscripciones y pagos, consulta [Openpay personalizado en sandbox](docs/OPENPAY_SANDBOX.md).
 
 El recorrido publicado de reserva, checkout, 3D Secure, confirmación y comprobante ya se verificó con Openpay sandbox real. El webhook está registrado y verificado, y sus repeticiones no duplicaron la confirmación. Consulta [los resultados y el cierre de los datos de prueba](docs/VERIFICACION_OPENPAY_PUBLICADO.md).

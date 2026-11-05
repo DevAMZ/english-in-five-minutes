@@ -9,6 +9,8 @@
     "db:check": "node scripts/database.mjs check",
     "db:setup": "node scripts/database.mjs setup",
     "db:seed": "node scripts/database.mjs seed",
+    "db:seed:learning": "node scripts/learning-demo.mjs --apply",
+    "db:seed:learning:aiven": "node scripts/learning-demo.mjs --aiven --apply",
     "db:probe:aiven": "node scripts/aiven.mjs probe",
     "db:setup:aiven": "node scripts/aiven.mjs setup",
     "db:check:aiven": "node scripts/aiven.mjs check",

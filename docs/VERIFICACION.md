@@ -8,6 +8,8 @@ Revisión visual con MySQL temporal: alumno, aula, progreso al marcar/desmarcar,
 
 Publicación de `a7158ebe3e01` completada en Alwaysdata y Netlify. Las 84 pruebas unitarias/HTTP también pasaron en Node.js 24 del alojamiento. Comprobados públicamente el bundle nuevo, MySQL conectado, catálogo, rutas nuevas protegidas, rechazo de origen ajeno y continuidad de la configuración sandbox. El navegador redirige Mis cursos al login sin sesión. El recorrido autenticado se comprobó con las cuentas del entorno temporal, sin utilizar la cuenta personal en la comprobación pública.
 
+Después se cargaron seis módulos y dieciocho lecciones de ejemplo en cada entorno, local y Aiven. Se verificaron mediante procedimientos el contenido completo, los títulos, los estados y el orden. Una segunda carga reconoció todos los elementos y creó cero duplicados. El usuario eligió crear por su cuenta el horario para la inscripción sandbox; la carga de contenido no creó pagos ni inscripciones. Detalles en [la guía del contenido de ejemplo](MIS_CURSOS_PROGRESO.md#contenido-de-ejemplo-cargado).
+
 Fecha: 30 de octubre de 2026.
 
 | Comprobación                     | Resultado                                                                                                |

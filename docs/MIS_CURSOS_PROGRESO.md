@@ -71,4 +71,40 @@ La revisión `a7158ebe3e01` quedó activa en Alwaysdata y Netlify el 4 de noviem
 
 Después del reinicio realizado por el usuario, las rutas de aprendizaje respondieron HTTP 401 sin sesión tanto directamente como mediante el proxy firmado de Netlify. Se verificaron salud con MySQL conectado, catálogo de tres cursos, rechazo de origen ajeno y protección del webhook. El frontend entrega el bundle nuevo y `/mis-cursos` redirige al login en el navegador cuando no hay sesión.
 
-El recorrido autenticado de alumno y administrador se comprobó en el entorno temporal; no se utilizó la cuenta personal del usuario para esta comprobación publicada. Los cursos existentes muestran contenido en preparación hasta que el administrador publique sus módulos y lecciones.
+El recorrido autenticado de alumno y administrador se comprobó en el entorno temporal; no se utilizó la cuenta personal del usuario para esta comprobación publicada. En ese momento los cursos existentes mostraban contenido en preparación. Posteriormente se cargó el contenido de ejemplo descrito a continuación.
+
+## Contenido de ejemplo cargado
+
+El 4 de noviembre de 2026 se cargaron, a petición del usuario, **dos módulos y seis lecciones publicadas por curso** en las bases local y Aiven: seis módulos y dieciocho lecciones en cada entorno.
+
+| Curso                            | Módulos                                                         |
+| -------------------------------- | --------------------------------------------------------------- |
+| Tu primer paso en inglés         | Tu primer hello; Inglés en tu día a día                         |
+| Tu próxima entrevista, en inglés | Cuenta tu experiencia; Practica tu entrevista                   |
+| Conversaciones que abren puertas | Conecta en situaciones cotidianas; Conversaciones en el trabajo |
+
+Las lecciones contienen material original de demostración: objetivo, frases y diálogos en inglés con explicaciones en español y un reto de cinco minutos. Son lecciones de texto; no dependen de videos externos ni añaden evaluaciones automáticas. Se pueden editar o archivar desde **Administración → Contenido de cursos**.
+
+La carga es opcional; no se ejecuta al iniciar el servidor, migrar o volver a sembrar las cuentas. Para revisar el plan sin escrituras:
+
+```powershell
+node apps/api/scripts/learning-demo.mjs
+node apps/api/scripts/learning-demo.mjs --aiven
+```
+
+Para cargar:
+
+```powershell
+npm run db:seed:learning
+npm run db:seed:learning:aiven
+```
+
+El comando utiliza el correo del administrador existente configurado en `BOOTSTRAP_ADMIN_EMAIL` del `.env` elegido, verifica su rol activo y trabaja con la cuenta limitada mediante procedimientos parametrizados. No usa la contraseña del administrador ni crea una sesión. Selecciona explícitamente `.env` o `.env.aiven`; no muestra claves ni necesita credenciales de migraciones.
+
+Los cursos se buscan por sus tres slugs conocidos. Los elementos existentes se reconocen por posición y título; se conservan sus textos, estados y progreso. Un conflicto de título en una posición ocupada se informa sin reemplazar el elemento. Cada guardado confirma su propia transacción; si una ejecución se interrumpe, puede repetirse para completar los elementos que falten, siempre que sus posiciones y títulos se conserven.
+
+Se comprobaron las dieciocho lecciones completas en cada base mediante los procedimientos de lectura: títulos, orden, estado y cuerpo exacto, incluidos acentos, apóstrofos y emojis. La segunda ejecución en ambos entornos creó cero módulos y cero lecciones, y reconoció los seis módulos y dieciocho lecciones existentes. No cambió pagos, inscripciones ni cuentas.
+
+Para probar con su cuenta, el usuario eligió crear personalmente el horario desde el panel. Al verificar la carga no había horarios activos ni inscripciones elegibles en su cuenta de Aiven. Tras crear un horario futuro, puede apartar desde la ficha pública del curso y completar el checkout sandbox; después aparecerá en **Mis cursos**. Crear contenido por sí solo no sustituye la inscripción confirmada. Con seis lecciones, el avance mostrado pasa por 0 %, 16 %, 33 %, 50 %, 66 %, 83 % y 100 %.
+
+El contenido se publica directamente en la base; basta recargar la pantalla. No requiere reiniciar Alwaysdata ni desplegar otra vez Netlify.
