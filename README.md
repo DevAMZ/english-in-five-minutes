@@ -94,6 +94,8 @@ Para administrar clases y apartados, consulta [Horarios, cupos y reservas](docs/
 
 Para probar inscripciones y pagos, consulta [Openpay personalizado en sandbox](docs/OPENPAY_SANDBOX.md).
 
+El recorrido publicado de reserva, checkout, 3D Secure, confirmación y comprobante ya se verificó con Openpay sandbox real. El webhook está registrado y verificado, y sus repeticiones no duplicaron la confirmación. Consulta [los resultados y el cierre de los datos de prueba](docs/VERIFICACION_OPENPAY_PUBLICADO.md).
+
 Para cerrar revisiones, consulta [Resoluciones y reembolsos](docs/RESOLUCIONES_PAGOS.md).
 
 Para configurar el correo sin comprar dominio, consulta [Gmail y Netlify](docs/CORREO_GMAIL.md). [Resend y dominios](docs/CORREO_RESEND.md) queda como alternativa opcional.

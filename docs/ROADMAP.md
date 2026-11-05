@@ -43,3 +43,11 @@ El usuario activó el sitio Node.js en Alwaysdata con `HOST=::`. El API público
 Frontend publicado en `https://english-in-five-minutes.netlify.app/` y conectado por proxy firmado a Alwaysdata y Aiven. Configurados APP_URL y WEB_ORIGIN finales; origen de Google autorizado por el usuario. Se verificaron salud, catálogo, autenticación, cookies seguras, permisos y revocación por HTTP desde Netlify, además de la resistencia a cabeceras falsas de IP. Catálogo y botón de Google revisados visualmente; plantilla de recuperación comprobada sin envíos. Pendiente la confirmación manual de Google, correo y pagos sandbox en el navegador del usuario.
 
 No se da por completada una etapa porque su interfaz exista: se comprueba también su persistencia, permisos y manejo de errores.
+
+## Verificación publicada de Openpay completada
+
+El 4 de noviembre de 2026 se registró y verificó el webhook sandbox del API público. Una cuenta ficticia completó una reserva, el checkout personalizado, el simulador 3D Secure y la inscripción confirmada en Aiven desde el sitio de Netlify. Se verificaron el comprobante, la entrega real de una notificación y la idempotencia de notificaciones repetidas con contenido manipulado. La cuenta y el horario ficticios quedaron desactivados, conservando el historial sandbox; las cuentas personales y los precios originales no se modificaron.
+
+La revisión activa es `389ae898e675`. Pasaron 78 pruebas unitarias/HTTP en local y Alwaysdata, 28 de pagos contra MySQL local y la regresión ampliada del webhook contra Aiven. La auditoría de producción conserva cero vulnerabilidades reportadas. Consulta [la evidencia y el alcance exacto de las pruebas](VERIFICACION_OPENPAY_PUBLICADO.md).
+
+El siguiente módulo propuesto continúa siendo el aula del alumno, con contenido de cursos y progreso, sujeto a la aprobación previa de sus reglas de negocio.

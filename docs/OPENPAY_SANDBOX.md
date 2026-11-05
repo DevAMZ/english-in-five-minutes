@@ -46,6 +46,8 @@ Los listados de compras y pagos admiten paginación con máximo de 100 registros
 
 Endpoint: `POST /api/webhooks/openpay`.
 
+El webhook público ya está registrado y verificado en sandbox. Se completó una inscripción desde Netlify con 3D Secure, comprobante, notificación real y repetición idempotente de callbacks. Consulta [la verificación publicada y las adaptaciones del receptor](VERIFICACION_OPENPAY_PUBLICADO.md).
+
 Para registrarlo en Openpay se necesita un **dominio público con HTTPS y certificado válido**; `127.0.0.1` no es accesible desde sus servidores. No se publica un túnel ni se expone el equipo automáticamente. Mientras trabajas en local, «Consultar estado» concilia directamente con la API sandbox.
 
 Configura `OPENPAY_WEBHOOK_USER` y `OPENPAY_WEBHOOK_PASSWORD` con valores exclusivos para esta integración. Registra ese mismo usuario y contraseña en la autenticación Basic del webhook de Openpay. Los eventos utilizados son `charge.created`, `charge.succeeded`, `charge.failed`, `charge.cancelled` y `charge.refunded`.
