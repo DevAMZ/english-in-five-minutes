@@ -70,4 +70,12 @@ También se generaron referencias y una URL Alipay contra la cuenta sandbox real
 
 Las 88 pruebas unitarias/HTTP también pasaron en Node.js 24.22.1 de Alwaysdata. Antes de activar la revisión se arrancó una instancia temporal con la configuración privada y MySQL real: salud, catálogo, rutas de aprendizaje protegidas, cuatro métodos sandbox, configuración MSI 3/6/9/12, rutas nuevas con autenticación y rechazo de origen ajeno. No se iniciaron cargos ni envíos de correo en ese diagnóstico.
 
+## Publicación verificada
+
+El 4 de noviembre de 2026 se activó la revisión `4aacdca021b2` del API en Alwaysdata, después del reinicio confirmado por el usuario. La configuración privada conserva los valores anteriores y añade MSI 3/6/9/12 y Alipay. Se preservaron la revisión anterior y un respaldo privado del entorno para recuperación.
+
+El frontend se publicó desde `main`, revisión `2b834ec`, en [English in Five Minutes](https://english-in-five-minutes.netlify.app/). Se comprobó que el bundle público `/assets/index-E4jjTOns.js` coincide con la compilación local y que los cuatro logos responden correctamente. Tanto el API directo como el proxy de Netlify devolvieron MySQL conectado, catálogo y los cuatro métodos sandbox. Las nuevas rutas de opciones de tarjeta y devolución externa rechazaron peticiones sin sesión con HTTP 401, y el origen ajeno se rechazó con HTTP 403.
+
+La comprobación pública fue de lectura y permisos, sin iniciar sesión en la cuenta personal ni emitir cargos o correos. La validación visual autenticada y las transacciones de concurrencia corresponden a los entornos temporales documentados arriba; los intentos reales de MSI siguen pendientes de 3D Secure y no se presentan como pagos liquidados.
+
 Fuentes: [API de Openpay](https://documents.openpay.mx/docs/api/index.html?javascript), [errores y promociones](https://documents.openpay.mx/docs/errors), [configuración de métodos y puntos](https://documents.openpay.mx/docs/woocommerce).

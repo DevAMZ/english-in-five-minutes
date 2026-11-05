@@ -8,6 +8,8 @@ La revisión visual con cuentas y MySQL temporales comprobó los cuatro métodos
 
 Contra el proveedor real se crearon referencias Paynet/SPEI y una continuación Alipay, con HTTP 200. Los planes de 3, 6, 9 y 12 meses generaron cargos pendientes de 3D Secure. El plazo de 18 meses fue rechazado como no configurado, aunque el usuario lo habilitó en Configuraciones del portal sandbox. Solo se activan 3, 6, 9 y 12 en esta entrega. No se liquidaron esos cargos ni se hicieron pagos reales. Consulta [el alcance y la configuración](METODOS_PAGO_OPENPAY.md).
 
+API `4aacdca021b2` activo en Alwaysdata tras el reinicio confirmado; frontend `2b834ec` publicado en Netlify. Las 88 pruebas unitarias/HTTP también pasaron en Node.js 24 del alojamiento. La comprobación pública verificó el bundle `/assets/index-E4jjTOns.js`, los cuatro logos, salud con MySQL, catálogo, cuatro métodos sandbox, autenticación de las rutas nuevas y rechazo de origen ajeno. Sin acceso a la cuenta personal, cargos ni correos durante ese diagnóstico público.
+
 ## Mis cursos y progreso — 4 de noviembre de 2026
 
 Pasaron 84 pruebas unitarias/HTTP en local y 82 de integración contra MySQL local; las mismas 82 de integración pasaron contra Aiven MySQL 8.4.11 en bases temporales. Las migraciones nuevas 017–018 se aplicaron después en las bases personal local y remota; ambas conexiones con la cuenta limitada pasaron el diagnóstico. No se cambiaron las migraciones anteriores, las contraseñas ni las semillas.
