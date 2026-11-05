@@ -1,5 +1,13 @@
 # Verificación del proyecto
 
+## Campo de tarjeta y pausa de Alipay — 4 de noviembre de 2026
+
+Publicado el frontend `ba03aa5` y comprobado el bundle `/assets/index-C5fGFsbu.js`. Alipay quedó desactivado en los entornos local y remoto mediante `OPENPAY_ALIPAY_ENABLED=false`; se comprobó que las demás variables no cambiaron. El usuario reinició Alwaysdata y la verificación pública directa y por Netlify devolvió MySQL conectado, catálogo y únicamente tarjeta, Paynet y SPEI. El API conserva su revisión `4aacdca021b2`; no se cambiaron servicios, procedimientos ni migraciones.
+
+La revisión visual con MySQL temporal comprobó grupos de cuatro, límite de 16 dígitos para Visa/Mastercard y de 15 para American Express, bloqueo de un dígito adicional, pegado con letras y guiones, y borrado en ambos sentidos junto a los espacios. La tarjeta de crédito ficticia se tokenizó con Openpay sandbox real y completó un cargo simulado con tres MSI. Las referencias Paynet y SPEI conservaron orden y datos al repetir y consultar. El API rechazó un intento nuevo de Alipay sin crear una orden. En intentos anteriores se ocultó su continuación, conservando «Consultar estado»; la continuación bancaria de tarjeta permaneció visible.
+
+Compilación y formato correctos. Las cuentas y bases temporales de ambos arranques de revisión se eliminaron; no se hicieron cobros externos ni se usó la cuenta personal. Estas verificaciones fueron específicas del formulario y su configuración; las suites de 88/90 de la entrega anterior se documentan por separado abajo.
+
 ## Métodos de pago y MSI — 4 de noviembre de 2026
 
 Pasaron 88 pruebas unitarias/HTTP y 90 de integración en MySQL local; las mismas 90 de integración pasaron en Aiven. Migraciones 019–020 aplicadas en ambas bases, sin cambiar las anteriores. Se comprobaron referencias concurrentes e idempotentes, límites de vigencia, rechazo de cambios de método, pagos tardíos, cupos, permisos, inyección SQL, planes MSI, puntos y registro de devolución externa con evidencia.
