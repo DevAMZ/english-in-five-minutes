@@ -2,6 +2,8 @@
 
 ## Alcance
 
+Estado vigente: tarjeta, Paynet y SPEI disponibles. Alipay está desactivado temporalmente por petición del usuario tras reproducir HTTP 502 en el endpoint externo `openapi.alipaydev.com/gateway.do`, incluso sin parámetros de compra. Su código se conserva para reactivarlo cuando se verifique el recorrido sandbox completo; no se reactiva automáticamente.
+
 El checkout personalizado incorpora tarjeta, efectivo Paynet, transferencia SPEI y Alipay. La tarjeta permite seleccionar meses sin intereses y puntos únicamente cuando la información del proveedor los admite. Kueski Pay queda excluido por petición del usuario. Los cobros de producción continúan bloqueados.
 
 Se conservan el precio histórico de la reserva, la autenticación, la verificación del cargo contra Openpay, los cupos, los casos en revisión y el acceso a Mis cursos. Emitir una referencia no confirma la inscripción ni concede acceso al aula.
@@ -37,7 +39,7 @@ Configuración privada:
 ```dotenv
 OPENPAY_INSTALLMENTS=3,6,9,12
 OPENPAY_INSTALLMENT_MINIMUMS={}
-OPENPAY_ALIPAY_ENABLED=true
+OPENPAY_ALIPAY_ENABLED=false
 ```
 
 `OPENPAY_INSTALLMENTS` vacío desactiva MSI. `OPENPAY_INSTALLMENT_MINIMUMS` puede contener mínimos comunicados por el comercio/proveedor, por ejemplo un objeto por plazo; vacío no añade un mínimo propio de la academia. No se presentan importes inventados como condiciones bancarias. Los errores definitivos de promoción —incluidos 3201, 3203, 3204 y 3205— permiten volver al checkout sin dejar un intento incierto ni repetir un cargo.
@@ -57,6 +59,10 @@ El servidor valida la evidencia `card_points` del cargo completado y conserva pu
 El API calcula el importe y el vencimiento. Paynet muestra la referencia y un código de barras; SPEI muestra banco, CLABE y referencia. Ambos permiten imprimir las instrucciones y consultar el estado. La URL del código de barras se restringe al host sandbox de Openpay y su ruta de códigos. Los enlaces de continuación se validan antes de mostrarse.
 
 Alipay se habilita mediante configuración después de comprobar disponibilidad. Continúa mediante la URL de redirección devuelta por Openpay; el retorno del navegador nunca confirma el pago por sí solo. Su vencimiento se limita al apartado vigente y al inicio del horario.
+
+Con `OPENPAY_ALIPAY_ENABLED=false`, el API omite Alipay de los métodos disponibles y rechaza intentos nuevos de ese método. Las pantallas ocultan su botón de continuación, conservando el historial y «Consultar estado» de intentos anteriores. Tarjeta, Paynet y SPEI mantienen sus flujos.
+
+El número de tarjeta se presenta en grupos de cuatro dígitos y elimina caracteres ajenos a los números al escribir o pegar. Se limita a 16 dígitos y a 15 para los prefijos American Express 34/37, según los formatos de las marcas admitidas por el SDK usado. El formulario permite editar y borrar entre separadores; la tokenización recibe el número sin espacios. Se conservan las validaciones del SDK, la consulta de crédito/débito y las opciones MSI existentes. Esta corrección no modifica procedimientos ni requiere migraciones.
 
 Los eventos `charge.*` y `spei.received` autenticados consultan el cargo real; el cuerpo del webhook no decide orden, importe, estado, mensualidades ni método. El método del proveedor debe coincidir con el que se guardó al iniciar la orden.
 

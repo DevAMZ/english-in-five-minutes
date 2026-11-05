@@ -99,7 +99,7 @@ Los tres cursos ya incluyen seis lecciones de demostración cada uno, cargadas e
 
 Para probar inscripciones y pagos, consulta [Openpay personalizado en sandbox](docs/OPENPAY_SANDBOX.md).
 
-El checkout admite tarjeta, referencias Paynet, SPEI y Alipay. Incluye logos oficiales, MSI configurables y puntos cuando el proveedor confirma su disponibilidad. Consulta [métodos, reglas y pruebas de Openpay](docs/METODOS_PAGO_OPENPAY.md). En esta cuenta se verificaron 3, 6, 9 y 12 meses; 18 permanece soportado en código, pendiente de aceptación por el proveedor para la tarjeta probada.
+El checkout mantiene activos tarjeta, referencias Paynet y SPEI. Alipay está desactivado temporalmente mientras se comprueba su sandbox. Incluye logos oficiales, MSI configurables y puntos cuando el proveedor confirma su disponibilidad. Consulta [métodos, reglas y pruebas de Openpay](docs/METODOS_PAGO_OPENPAY.md). En esta cuenta se verificaron 3, 6, 9 y 12 meses; 18 permanece soportado en código, pendiente de aceptación por el proveedor para la tarjeta probada.
 
 El recorrido publicado de reserva, checkout, 3D Secure, confirmación y comprobante ya se verificó con Openpay sandbox real. El webhook está registrado y verificado, y sus repeticiones no duplicaron la confirmación. Consulta [los resultados y el cierre de los datos de prueba](docs/VERIFICACION_OPENPAY_PUBLICADO.md).
 

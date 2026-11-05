@@ -204,6 +204,17 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
       active = false;
     };
   }, [settings]);
+  function formatNumber(input, value = input.value, cursor = input.selectionStart ?? value.length) {
+    const raw = value.replace(/\D/g, '');
+    const number = raw.slice(0, /^3[47]/.test(raw) ? 15 : 16);
+    const before = value.slice(0, cursor).replace(/\D/g, '').length;
+    input.value = number.replace(/(\d{4})(?=\d)/g, '$1 ');
+    const position = Math.min(input.value.length, before + Math.floor(Math.max(0, before - 1) / 4));
+    input.setSelectionRange(position, position);
+    setBrand(provider.current?.card.cardType(number) || '');
+    setFields({});
+    setError(null);
+  }
   async function prepare(event) {
     event.preventDefault();
     if (preparing.current || !ready) return;
@@ -332,13 +343,9 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
           ref={form}
           onSubmit={prepare}
           autoComplete="off"
-          onChange={(event) => {
+          onChange={() => {
             setFields({});
             setError(null);
-            if (event.target.name === 'number')
-              setBrand(
-                provider.current?.card.cardType(event.target.value.replace(/\s/g, '')) || '',
-              );
           }}
         >
           <h2>
@@ -359,8 +366,31 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
               label="Número de tarjeta de prueba"
               required
               inputMode="numeric"
-              pattern="[0-9 ]{13,23}"
-              maxLength={23}
+              pattern="[0-9]{4}( [0-9]{4}){2} [0-9]{3,4}"
+              maxLength={19}
+              onChange={(event) => formatNumber(event.currentTarget)}
+              onPaste={(event) => {
+                event.preventDefault();
+                const input = event.currentTarget;
+                const start = input.selectionStart ?? input.value.length;
+                const end = input.selectionEnd ?? start;
+                const pasted = event.clipboardData.getData('text').replace(/\D/g, '');
+                formatNumber(
+                  input,
+                  input.value.slice(0, start) + pasted + input.value.slice(end),
+                  start + pasted.length,
+                );
+              }}
+              onKeyDown={(event) => {
+                const input = event.currentTarget;
+                const start = input.selectionStart;
+                if (start == null || start !== input.selectionEnd || event.ctrlKey || event.metaKey)
+                  return;
+                if (event.key === 'Backspace' && input.value[start - 1] === ' ')
+                  input.setSelectionRange(start - 1, start - 1);
+                else if (event.key === 'Delete' && input.value[start] === ' ')
+                  input.setSelectionRange(start + 1, start + 1);
+              }}
               autoComplete="cc-number"
               placeholder="0000 0000 0000 0000"
               hint="Pruebas: débito 4111 1111 1111 1111; crédito 4242 4242 4242 4242."

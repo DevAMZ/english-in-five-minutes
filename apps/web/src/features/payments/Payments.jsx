@@ -33,6 +33,7 @@ export function PaymentPage({ receipt = false }) {
   const { orderId } = useParams(),
     { user } = useAuth();
   const resource = useResource(`/payments/${orderId}`),
+    settings = useResource('/payments/config'),
     initial = useRef('');
   const [result, setResult] = useState(null),
     [busy, setBusy] = useState(false),
@@ -174,17 +175,19 @@ export function PaymentPage({ receipt = false }) {
                 <Button loading={busy} variant="secondary" onClick={refresh}>
                   <RefreshCw size={18} /> Consultar estado
                 </Button>
-                {payment.action_url && (
-                  <a
-                    className="button button-primary"
-                    href={payment.action_url}
-                    referrerPolicy="no-referrer"
-                  >
-                    {payment.payment_method === 'alipay'
-                      ? 'Continuar con Alipay'
-                      : 'Continuar con mi banco'}
-                  </a>
-                )}
+                {payment.action_url &&
+                  (payment.payment_method !== 'alipay' ||
+                    settings.data?.methods?.includes('alipay')) && (
+                    <a
+                      className="button button-primary"
+                      href={payment.action_url}
+                      referrerPolicy="no-referrer"
+                    >
+                      {payment.payment_method === 'alipay'
+                        ? 'Continuar con Alipay'
+                        : 'Continuar con mi banco'}
+                    </a>
+                  )}
               </>
             )}
             {payment.status === 'failed' && (
