@@ -1,8 +1,10 @@
 # Checkout personalizado con Openpay sandbox
 
+El checkout incorpora también Paynet, SPEI, Alipay, opciones MSI y puntos verificadas, y logos oficiales. Consulta [la ampliación de métodos de pago](METODOS_PAGO_OPENPAY.md) para sus reglas de vigencia, devoluciones y plazos habilitados. Los apartados de tarjeta siguientes conservan el detalle del flujo original.
+
 El formulario de tarjeta pertenece a English in Five Minutes y está hecho con componentes React JSX. Openpay.js crea un token directamente desde el navegador; Moleculer recibe únicamente el identificador de la reserva, el token y el identificador antifraude. El servidor toma el alumno y el importe de MySQL mediante procedimientos. No se almacenan tokens, números completos de tarjeta, CVV ni respuestas completas de Openpay. Solo se conservan la marca y los últimos cuatro dígitos.
 
-Esta implementación admite exclusivamente sandbox. Cambiar `OPENPAY_SANDBOX=false` deshabilita los pagos; no habilita producción. Las llaves privadas permanecen en `apps/api/.env`, excluido de Git. El endpoint público de configuración devuelve únicamente la llave pública y el identificador del comercio cuando la configuración sandbox es válida.
+Esta implementación admite exclusivamente sandbox. Cambiar `OPENPAY_SANDBOX=false` deshabilita los pagos; no habilita producción. Las llaves privadas permanecen en `apps/api/.env`, excluido de Git. El endpoint público de configuración devuelve la llave pública, el identificador del comercio, el modo sandbox y los métodos habilitados cuando la configuración es válida; nunca entrega llaves privadas.
 
 ## Preparación y uso local
 

@@ -68,4 +68,6 @@ La suite pasó con **88 pruebas unitarias/HTTP y 90 de integración** en MySQL l
 
 También se generaron referencias y una URL Alipay contra la cuenta sandbox real: los tres métodos respondieron HTTP 200 con instrucciones válidas. No se realizaron pagos reales en tiendas o bancos. Los registros de prueba del proveedor se identifican como pruebas sandbox sin inscripción; sus identificadores se conservan únicamente en `.local`, fuera de Git.
 
+Las 88 pruebas unitarias/HTTP también pasaron en Node.js 24.22.1 de Alwaysdata. Antes de activar la revisión se arrancó una instancia temporal con la configuración privada y MySQL real: salud, catálogo, rutas de aprendizaje protegidas, cuatro métodos sandbox, configuración MSI 3/6/9/12, rutas nuevas con autenticación y rechazo de origen ajeno. No se iniciaron cargos ni envíos de correo en ese diagnóstico.
+
 Fuentes: [API de Openpay](https://documents.openpay.mx/docs/api/index.html?javascript), [errores y promociones](https://documents.openpay.mx/docs/errors), [configuración de métodos y puntos](https://documents.openpay.mx/docs/woocommerce).
