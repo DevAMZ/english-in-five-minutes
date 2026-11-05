@@ -21,11 +21,14 @@ export default {
         mappingPolicy: 'restrict',
         autoAliases: false,
         whitelist: ['payments.webhook'],
-        bodyParsers: { json: { limit: '64kb' }, urlencoded: false },
-        aliases: { 'POST openpay': 'payments.webhook' },
+        // Openpay puede comprobar conectividad o enviar JSON sin Content-Type.
+        // Se mantiene el límite y el análisis estricto de JSON en esta ruta exclusiva.
+        bodyParsers: { json: { limit: '64kb', type: () => true }, urlencoded: false },
+        aliases: { 'POST openpay': 'payments.webhook', 'GET openpay': 'payments.webhook' },
         onBeforeCall(ctx, route, req, res) {
           res.setHeader('Cache-Control', 'no-store');
           ctx.meta.authorization = req.headers.authorization || '';
+          ctx.meta.webhookMethod = req.method;
         },
       },
       {

@@ -261,9 +261,21 @@ export default {
       timeout: 30000,
       async handler(ctx) {
         this.authorizeWebhook(ctx.meta.authorization);
+        // Una comprobación autenticada de conectividad nunca modifica pagos ni códigos.
+        if (
+          ctx.meta.webhookMethod === 'GET' ||
+          (ctx.params && !Array.isArray(ctx.params) && Object.keys(ctx.params).length === 0)
+        )
+          return { received: true };
+        const payload =
+          ctx.params.type == null &&
+          typeof ctx.params.verification_code === 'string' &&
+          ctx.params.transaction == null
+            ? { ...ctx.params, type: 'verification' }
+            : ctx.params;
         let event;
         try {
-          event = validate(webhookSchema, ctx.params);
+          event = validate(webhookSchema, payload);
         } catch (error) {
           const allowed = [
             'type',

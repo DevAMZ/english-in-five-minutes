@@ -416,13 +416,20 @@ async function httpFixture(run) {
   const base = `http://127.0.0.1:${broker.getLocalService('gateway').server.address().port}/api`;
   const request = async (
     url,
-    { method = 'GET', body, cookie, origin = config.origin, authorization } = {},
+    {
+      method = 'GET',
+      body,
+      cookie,
+      origin = config.origin,
+      authorization,
+      contentType = 'application/json',
+    } = {},
   ) => {
     const response = await fetch(`${base}${url}`, {
       method,
       headers: {
         ...(origin ? { Origin: origin } : {}),
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(body && contentType ? { 'Content-Type': contentType } : {}),
         ...(cookie ? { Cookie: cookie } : {}),
         ...(authorization ? { Authorization: authorization } : {}),
       },
@@ -575,6 +582,22 @@ test('HTTP: webhook autenticado consulta a Openpay, ignora el estado recibido y 
   const authorization = `Basic ${Buffer.from(`${config.openpay.webhookUser}:${config.openpay.webhookPassword}`).toString('base64')}`;
   try {
     await httpFixture(async ({ request, service, login }) => {
+      assert.equal((await request('/webhooks/openpay', { origin: null })).status, 401);
+      assert.equal(
+        (await request('/webhooks/openpay', { origin: null, authorization })).status,
+        200,
+      );
+      assert.equal(
+        (
+          await request('/webhooks/openpay', {
+            method: 'POST',
+            origin: null,
+            authorization,
+            body: {},
+          })
+        ).status,
+        200,
+      );
       const item = await held(),
         id = providerId();
       let status = 'in_progress',
@@ -618,6 +641,14 @@ test('HTTP: webhook autenticado consulta a Openpay, ignora el estado recibido y 
       });
       assert.equal(verification.status, 200);
       assert.deepEqual(verification.data, { received: true });
+      const legacyVerification = await request('/webhooks/openpay', {
+        method: 'POST',
+        origin: null,
+        authorization,
+        contentType: null,
+        body: { verification_code: 'sandbox-code-123', transaction: null },
+      });
+      assert.equal(legacyVerification.status, 200);
       for (const transaction of [null, undefined]) {
         assert.equal(
           (

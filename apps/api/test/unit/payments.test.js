@@ -76,6 +76,48 @@ test('El diagnóstico de un webhook inválido solo registra nombres de campos, s
   assert.equal(JSON.stringify(warnings).includes('do-not-log'), false);
 });
 const order = `eifm_${'a'.repeat(32)}`;
+
+test('Las comprobaciones autenticadas GET y POST vacío no consultan ni modifican datos', async () => {
+  let authorized = 0;
+  const context = {
+    authorizeWebhook: () => {
+      authorized++;
+    },
+  };
+  for (const [webhookMethod, params] of [
+    ['GET', { ignored: 'query' }],
+    ['POST', {}],
+  ]) {
+    assert.deepEqual(
+      await paymentService.actions.webhook.handler.call(context, {
+        meta: { webhookMethod },
+        params,
+      }),
+      { received: true },
+    );
+  }
+  assert.equal(authorized, 2);
+});
+
+test('La verificación identificada por su código no se interpreta como un cargo', async () => {
+  const calls = [];
+  const context = { authorizeWebhook: () => {} };
+  const result = await paymentService.actions.webhook.handler.call(context, {
+    meta: { webhookMethod: 'POST' },
+    params: { verification_code: 'sandbox-code-123', transaction: null },
+    call: async (name, params) => {
+      calls.push({ name, params });
+      return [];
+    },
+  });
+  assert.deepEqual(result, { received: true });
+  assert.deepEqual(calls, [
+    {
+      name: 'db.procedure',
+      params: { name: 'sp_openpay_verification_save', params: ['sandbox-code-123'] },
+    },
+  ]);
+});
 const charge = {
   id: 'tr1234567890123456789',
   order_id: order,
