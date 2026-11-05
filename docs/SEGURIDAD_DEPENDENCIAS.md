@@ -27,6 +27,8 @@ La revisión de código preparada es `77907d931d6f`. Se instala en una carpeta i
 
 Después de apuntar `current` a la revisión validada, es necesario reiniciar el sitio Node.js desde **Web → Sites → Restart**. El proceso que ya estaba en ejecución mantiene las librerías cargadas hasta ese reinicio. Después se deben comprobar salud, catálogo y permisos mediante el proxy público de Netlify.
 
-`current` ya apunta a la revisión corregida y verificada. El reinicio del sitio y la comprobación pública posterior siguen pendientes. El acceso disponible por SSH permite preparar la revisión, pero no controla el supervisor del sitio; el control del panel de administración no está disponible en esta sesión.
+`current` apunta a la revisión corregida y verificada. El usuario confirmó el reinicio del sitio y las comprobaciones públicas posteriores aprobaron tanto en el API directo como a través del proxy de Netlify: salud HTTP 200 con MySQL conectado, catálogo paginado de dos resultados y total de tres cursos, sesión anónima correcta, dashboard anónimo rechazado con HTTP 401, configuración pública de Google correcta y origen ajeno rechazado con HTTP 403.
+
+La auditoría de producción ejecutada en la revisión activa de Alwaysdata confirmó `glob` 14.0.2, `minimatch` 11.0.1 y cero vulnerabilidades reportadas. No se enviaron correos ni se iniciaron pagos para esta verificación posterior al reinicio.
 
 Como el cambio afecta al API y no al frontend, el commit de documentación utiliza `[skip netlify]` para evitar una compilación pública innecesaria. El proxy y el frontend existentes se conservan.
