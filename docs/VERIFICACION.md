@@ -1,5 +1,11 @@
 # Verificación del proyecto
 
+## CVV según la tarjeta — 4 de noviembre de 2026
+
+Frontend `f80f2a5` publicado y bundle `/assets/index-LIiazYeL.js` comprobado en Netlify. El código de seguridad exige tres dígitos para las tarjetas ordinarias admitidas y cuatro para American Express. Comprobados en el navegador: rechazo de códigos incompletos, límite al escribir y pegar, eliminación de letras y separadores, prefijos American Express 34/37, y limpieza del código al cambiar entre longitudes. La validación nativa bloqueó el envío de American Express con tres dígitos. Visa con tres dígitos se tokenizó en Openpay sandbox real y mantuvo las opciones MSI. El CVV se mantuvo oculto en la interfaz y no se incluyó en los resultados de diagnóstico.
+
+Compilación y formato aprobados. API directo y proxy de Netlify con MySQL y catálogo correctos; tarjeta, Paynet y SPEI permanecen activos y Alipay pausado. La cuenta y base temporales se eliminaron al terminar. No se modificaron el API, sus variables ni los procedimientos, y no se requirió reiniciar Alwaysdata. No se iniciaron cargos externos.
+
 ## Campo de tarjeta y pausa de Alipay — 4 de noviembre de 2026
 
 Publicado el frontend `ba03aa5` y comprobado el bundle `/assets/index-C5fGFsbu.js`. Alipay quedó desactivado en los entornos local y remoto mediante `OPENPAY_ALIPAY_ENABLED=false`; se comprobó que las demás variables no cambiaron. El usuario reinició Alwaysdata y la verificación pública directa y por Netlify devolvió MySQL conectado, catálogo y únicamente tarjeta, Paynet y SPEI. El API conserva su revisión `4aacdca021b2`; no se cambiaron servicios, procedimientos ni migraciones.
