@@ -99,3 +99,5 @@ Para cerrar revisiones, consulta [Resoluciones y reembolsos](docs/RESOLUCIONES_P
 Para configurar el correo sin comprar dominio, consulta [Gmail y Netlify](docs/CORREO_GMAIL.md). [Resend y dominios](docs/CORREO_RESEND.md) queda como alternativa opcional.
 
 Para habilitar el botón y vincular tu cuenta existente, consulta [Iniciar sesión con Google](docs/LOGIN_GOOGLE.md).
+
+Para revisar la corrección de las dependencias de Moleculer y sus comprobaciones, consulta [Seguridad de dependencias](docs/SEGURIDAD_DEPENDENCIAS.md).
