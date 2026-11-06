@@ -1,5 +1,13 @@
 # Verificación del proyecto
 
+## Revisión de pantallas en celular — 6 de noviembre de 2026
+
+Revisados con cuentas y MySQL temporales: vista general del panel, cursos, horarios, contenido, reservas, pagos, usuarios y bitácora; portada, catálogo, detalle de curso, registro, acceso, recuperación, restablecimiento, perfil, Mis cursos, aula, checkout, detalle de pago y comprobante. Comprobación a 320 y 390 px, orientación horizontal de 740 × 390 y escritorio a 1280 px, con los datos de demostración. Las tablas conservan su desplazamiento dentro del panel; no se observó desbordamiento horizontal de la página.
+
+El menú administrativo utiliza ahora un `Drawer` temporal de MUI en celular, con cierre dentro del panel, fondo de bloqueo, Escape, restauración de foco y desplazamiento vertical. Se cierra al navegar o cambiar entre móvil y escritorio. La barra lateral permanente de escritorio se conserva. Ajustados encabezados, espacios de formularios y filtros, límites de paneles y textos largos. Revisados los diálogos de cursos, módulos, lecciones, horarios, calendario y acceso de usuarios a 320 px.
+
+Pasaron 15 pruebas de interfaz, incluidas dos nuevas de cierre, foco y navegación del menú; compilación y formato aprobados. Evidencias locales en `.local/verification/responsive-browser.json`, `responsive-tests.log`, `responsive-build.log` y capturas seleccionadas `.local/previews/responsive-admin-final.png`, `responsive-admin-menu.png`, `responsive-course-dialog.png` y `responsive-classroom.png`. Sin modificaciones de procedimientos, migraciones, permisos de usuarios personales ni publicaciones en Netlify. El entorno temporal se eliminó al terminar.
+
 ## Menú móvil sin superposición — 6 de noviembre de 2026
 
 Corregido el desplegable público para ocupar una fila propia dentro de la cabecera, sin posición absoluta ni desplazamiento superior fijo. Al abrirlo, la portada queda debajo del menú. Se conservan el botón de cierre, los enlaces y el cierre al navegar; los enlaces tienen fondo opaco y espacios de pulsación de al menos 44 px de altura.

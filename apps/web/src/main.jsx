@@ -30,6 +30,7 @@ const AuditPage = lazy(() =>
 );
 import './styles/global.css';
 import './styles/mui.css';
+import './styles/responsive.css';
 const AdminSchedules = lazy(() => import('./features/booking/AdminSchedules'));
 const AdminReservations = lazy(() => import('./features/booking/AdminReservations'));
 const CheckoutPage = lazy(() => import('./features/payments/CheckoutPage'));

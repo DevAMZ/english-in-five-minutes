@@ -1,0 +1,116 @@
+/* Keep flexible content inside its panel; wide data tables scroll within their region. */
+.admin-sidebar {
+  overflow-y: auto;
+}
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sidebar-brand > .brand {
+  min-width: 0;
+}
+.sidebar-close.MuiIconButton-root {
+  color: #b7d7e3;
+  flex-shrink: 0;
+}
+.admin-mobile-drawer.admin-sidebar {
+  background: var(--ink-deep);
+  color: #b7d7e3;
+  position: relative;
+  top: auto;
+  bottom: auto;
+  left: auto;
+  width: min(300px, calc(100vw - 32px));
+  max-width: 100%;
+  height: 100%;
+  padding: 22px 20px;
+  transform: none;
+  box-shadow: none;
+}
+.admin-mobile-drawer .sidebar-caption {
+  margin-top: 28px;
+}
+.admin-mobile-drawer .sidebar-bottom {
+  padding-top: 24px;
+}
+.admin-topbar > div,
+.admin-topbar > div > span {
+  min-width: 0;
+}
+.admin-topbar > div > span {
+  overflow-wrap: anywhere;
+}
+.admin-topbar .mobile-menu,
+.admin-profile {
+  flex-shrink: 0;
+}
+.admin-heading > div,
+.section-heading > div,
+.panel-heading > * {
+  min-width: 0;
+}
+.panel,
+.stat-card,
+.course-card,
+.schedule-card,
+.learning-course-card {
+  min-width: 0;
+}
+.table-scroll {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
+.payment-reference,
+.payment-facts dd,
+.sidebar-user strong {
+  overflow-wrap: anywhere;
+}
+.app-dialog .modal > header h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-dialog .modal > header button {
+  flex-shrink: 0;
+}
+.app-dialog .modal > p,
+.admin-heading h1,
+.course-detail h1,
+.classroom-heading h1,
+.learning-admin-list h3 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  .admin-topbar {
+    height: auto;
+    min-height: 68px;
+    padding-block: 12px;
+    gap: 12px;
+  }
+  .admin-topbar > div {
+    flex: 1;
+  }
+  .admin-topbar .breadcrumb-slash {
+    margin-inline: 6px;
+  }
+}
+@media (max-width: 500px) {
+  .course-picker-search .admin-search {
+    flex-wrap: wrap;
+  }
+  .admin-search,
+  .learning-filters {
+    align-items: stretch;
+  }
+  .admin-search > .MuiButton-root,
+  .learning-filters > .MuiButton-root {
+    min-width: 0;
+  }
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modal-actions > .MuiButton-root {
+    flex: 1 1 auto;
+  }
+}
