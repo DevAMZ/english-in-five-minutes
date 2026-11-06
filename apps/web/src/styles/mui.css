@@ -639,6 +639,41 @@ button:focus-visible {
     border-radius: 22px;
   }
 }
+@media (max-width: 800px) {
+  .site-header {
+    background: #fff;
+  }
+  .nav-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: auto;
+    min-height: 76px;
+    padding-block: 14px;
+  }
+  .site-nav.open {
+    grid-column: 1 / -1;
+    position: static;
+    inset: auto;
+    margin-top: 14px;
+    padding: 14px 0 4px;
+    gap: 8px;
+    background: #fff;
+    border-top: 1px solid var(--line);
+    border-bottom: 0;
+    box-shadow: none;
+  }
+  .site-nav.open > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 12px 14px;
+    border-radius: 10px;
+  }
+  .site-nav.open > a.active:not(.button) {
+    background: #e3faff;
+    color: #05758c;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

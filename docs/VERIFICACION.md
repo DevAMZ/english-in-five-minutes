@@ -1,5 +1,11 @@
 # Verificación del proyecto
 
+## Menú móvil sin superposición — 6 de noviembre de 2026
+
+Corregido el desplegable público para ocupar una fila propia dentro de la cabecera, sin posición absoluta ni desplazamiento superior fijo. Al abrirlo, la portada queda debajo del menú. Se conservan el botón de cierre, los enlaces y el cierre al navegar; los enlaces tienen fondo opaco y espacios de pulsación de al menos 44 px de altura.
+
+Comprobados apertura, cierre y navegación al catálogo en local. Revisión a 390, 675, 800 y 1024 px: menú separado del contenido, sin desbordamiento horizontal y navegación de escritorio conservada. Compilación y formato aprobados. Evidencias privadas: `.local/previews/mobile-navigation-fixed.png`, `.local/verification/mobile-navigation-browser.json` y `mobile-navigation-build.log`. Sin cambios de lógica de negocio ni publicaciones en Netlify.
+
 ## Revisión visual del checkout MUI en local — 6 de noviembre de 2026
 
 Comprobados en navegador con MySQL temporal: tarjeta, Paynet y SPEI visibles y Alipay oculto; errores de obligatoriedad y formato junto a los campos sin validación nativa; tarjeta en grupos de cuatro y límites de 16 dígitos o 15 para American Express; CVV de tres o cuatro dígitos según la marca. American Express con tres dígitos se rechazó y con cuatro superó esa comprobación. Crédito mostró 3, 6, 9 y 12 MSI; débito mostró una sola exhibición. La tokenización utilizó Openpay sandbox y el cargo se simuló en el adaptador local: la inscripción se confirmó a tres MSI mediante los procedimientos existentes.
