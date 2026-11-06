@@ -12,6 +12,7 @@ import { createDatabasePool } from '../../src/repositories/pool.js';
 import { createBroker } from '../../src/broker.js';
 import { OpenpayError } from '../../src/lib/openpay.js';
 import { testAccount } from '../support/mysql-account.js';
+import { openpayHttpSimulator } from '../support/openpay-http-simulator.js';
 
 const suffix = randomBytes(6).toString('hex'),
   database = `eifm_test_${suffix}`,
@@ -1607,3 +1608,346 @@ test('Los comprobantes con puntos conservan importes y leyenda; una evidencia in
     );
   });
 });
+
+let offlineLesson;
+async function offlineFlow(method, steps, options = {}) {
+  const simulator = await openpayHttpSimulator();
+  simulator.control.loseNextCreationResponse = options.loseResponse || false;
+  const saved = { user: config.openpay.webhookUser, password: config.openpay.webhookPassword };
+  config.openpay.webhookUser = 'offline-tests';
+  config.openpay.webhookPassword = randomBytes(24).toString('hex');
+  const authorization = `Basic ${Buffer.from(`${config.openpay.webhookUser}:${config.openpay.webhookPassword}`).toString('base64')}`;
+  let cookie, payment;
+  try {
+    if (!offlineLesson) {
+      const module = first(
+        await call('sp_learning_module_save', [
+          actor,
+          null,
+          course,
+          'Pagos y acceso ✨',
+          1,
+          'published',
+        ]),
+      );
+      offlineLesson = first(
+        await call('sp_learning_lesson_save', [
+          actor,
+          null,
+          module.id,
+          'Tu primera lección',
+          1,
+          'Practica tu presentación en inglés. Escribe tres frases y léelas en voz alta. ✨',
+          null,
+          'published',
+        ]),
+      ).id;
+    }
+    const user = await newUser('offline'),
+      slot = await schedule(1);
+    const reservation = first(await call('sp_reservation_hold', [user, slot])).id;
+    for (const run of Array.isArray(steps) ? steps : [steps]) {
+      await httpFixture(async ({ request, login, service }) => {
+        service.provider = simulator.client;
+        cookie ||= await login(user);
+        if (!payment) {
+          const response = await request('/payments', {
+            method: 'POST',
+            cookie,
+            body: { reservationId: reservation, method },
+          });
+          assert.equal(response.status, 201);
+          payment = response.data.payment;
+          assert.equal(payment.status, 'pending');
+          assert.equal(payment.payment_method, method);
+          assert.equal(payment.amount, '1299.99');
+        }
+        const notify = (
+          id = payment.provider_id,
+          auth = authorization,
+          type = 'charge.succeeded',
+        ) =>
+          request('/webhooks/openpay', {
+            method: 'POST',
+            origin: null,
+            authorization: auth,
+            body: {
+              type,
+              transaction: {
+                id,
+                status: 'completed',
+                amount: 0.01,
+                currency: 'USD',
+                order_id: 'untrusted-order',
+              },
+            },
+          });
+        const getPayment = () => request(`/payments/${payment.order_id}`, { cookie });
+        const access = () => request(`/learning/lessons/${offlineLesson}`, { cookie });
+        const creations = () =>
+          simulator.events.filter((event) => event.operation === 'create').length;
+        await run({
+          request,
+          login,
+          simulator,
+          user,
+          slot,
+          reservation,
+          cookie,
+          payment,
+          notify,
+          getPayment,
+          access,
+          creations,
+        });
+      });
+    }
+    assert.deepEqual(simulator.errors, []);
+  } finally {
+    config.openpay.webhookUser = saved.user;
+    config.openpay.webhookPassword = saved.password;
+    await simulator.close();
+  }
+}
+
+for (const [method, label] of [
+  ['store', 'Paynet'],
+  ['bank_account', 'SPEI'],
+]) {
+  test(`${label} HTTP local: autentica el webhook, verifica el proveedor y confirma una sola inscripción y acceso`, async () => {
+    await offlineFlow(
+      method,
+      async ({ request, simulator, cookie, payment, notify, getPayment, access, creations }) => {
+        assert.equal((await access()).status, 403);
+        assert.equal((await request('/learning/courses', { cookie })).data.total, 0);
+        assert.ok(payment.payment_reference);
+        if (method === 'store') assert.ok(payment.barcode_url);
+        else assert.equal(payment.payment_clabe, '012914002014112176');
+        assert.equal((await notify(payment.provider_id, 'Basic forged')).status, 401);
+        assert.equal(simulator.events.filter((event) => event.operation === 'get').length, 0);
+        // El webhook dice pagado; el proveedor HTTP todavía indica pendiente.
+        assert.equal((await notify()).status, 200);
+        assert.equal((await getPayment()).data.payment.status, 'pending');
+        simulator.set(payment.provider_id, { status: 'completed' });
+        const notifications = await Promise.all(Array.from({ length: 20 }, () => notify()));
+        assert.ok(notifications.every((response) => response.status === 200));
+        assert.equal((await getPayment()).data.payment.status, 'paid');
+        assert.equal((await access()).status, 200);
+        const learning = await request('/learning/courses', { cookie });
+        assert.equal(learning.data.total, 1);
+        assert.equal(learning.data.data[0].progress_percent, 0);
+        const progress = await request(`/learning/lessons/${offlineLesson}/progress`, {
+          method: 'PUT',
+          cookie,
+          body: { completed: true },
+        });
+        assert.equal(progress.status, 200);
+        assert.equal(progress.data.course.progress_percent, 100);
+        assert.equal((await access()).data.lesson.completed, true);
+        const [[audit]] = await admin.execute(
+          "SELECT COUNT(*) AS total FROM audit_logs WHERE entity_id=? AND entity='payment_orders' AND action='payment.paid'",
+          [payment.id],
+        );
+        assert.equal(audit.total, 1);
+        assert.equal(creations(), 1);
+      },
+    );
+  });
+
+  test(`${label} HTTP local: un pago tardío con cupo confirma y un evento atrasado no revierte el acceso`, async () => {
+    await offlineFlow(
+      method,
+      async ({ simulator, reservation, payment, notify, getPayment, access }) => {
+        await expire(reservation);
+        simulator.set(payment.provider_id, { status: 'expired' });
+        assert.equal((await notify()).status, 200);
+        assert.equal((await getPayment()).data.payment.status, 'failed');
+        assert.equal((await access()).status, 403);
+        simulator.set(payment.provider_id, { status: 'completed' });
+        assert.equal((await notify()).status, 200);
+        assert.equal((await getPayment()).data.payment.status, 'paid');
+        simulator.set(payment.provider_id, { status: 'in_progress' });
+        assert.equal((await notify()).status, 200);
+        assert.equal((await getPayment()).data.payment.status, 'paid');
+        assert.equal((await access()).status, 200);
+      },
+    );
+  });
+
+  test(`${label} HTTP local: un pago tardío sin cupo queda en revisión sin desplazar al otro alumno`, async () => {
+    await offlineFlow(
+      method,
+      async ({ simulator, slot, reservation, payment, notify, getPayment, access }) => {
+        await expire(reservation);
+        const other = await newUser('ocupante');
+        const occupied = first(await call('sp_reservation_hold', [other, slot]));
+        simulator.set(payment.provider_id, { status: 'completed' });
+        assert.equal((await notify()).status, 200);
+        const result = (await getPayment()).data.payment;
+        assert.equal(result.status, 'review');
+        assert.equal(result.reason, 'no_capacity');
+        assert.equal(first(await call('sp_payment_checkout', [other, occupied.id])).status, 'held');
+        assert.equal((await access()).status, 403);
+      },
+    );
+  });
+
+  test(`${label} HTTP local: dos pagos tardíos compiten por el último lugar sin exceder el cupo`, async () => {
+    await offlineFlow(
+      method,
+      async ({ request, login, simulator, slot, user, reservation, payment, cookie, notify }) => {
+        await expire(reservation);
+        const other = await newUser('competidor'),
+          otherCookie = await login(other);
+        const held = first(await call('sp_reservation_hold', [other, slot]));
+        const second = await request('/payments', {
+          method: 'POST',
+          cookie: otherCookie,
+          body: { reservationId: held.id, method },
+        });
+        assert.equal(second.status, 201);
+        await expire(held.id);
+        simulator.set(payment.provider_id, { status: 'completed' });
+        simulator.set(second.data.payment.provider_id, { status: 'completed' });
+        const results = await Promise.all([notify(), notify(second.data.payment.provider_id)]);
+        assert.ok(results.every((response) => response.status === 200));
+        const payments = await Promise.all([
+          request(`/payments/${payment.order_id}`, { cookie }),
+          request(`/payments/${second.data.payment.order_id}`, { cookie: otherCookie }),
+        ]);
+        assert.deepEqual(payments.map((response) => response.data.payment.status).sort(), [
+          'paid',
+          'review',
+        ]);
+        const [[count]] = await admin.execute(
+          "SELECT COUNT(*) AS total FROM reservations WHERE schedule_id=? AND status='confirmed'",
+          [slot],
+        );
+        assert.equal(count.total, 1);
+        for (const [index, owner] of [user, other].entries())
+          assert.equal(
+            (await call('sp_learning_mine', [owner, '', 1, 20]))[1][0].total,
+            payments[index].data.payment.status === 'paid' ? 1 : 0,
+          );
+      },
+    );
+  });
+
+  for (const [change, reason, description] of [
+    ['cancelled', 'reservation_cancelled', 'una reserva cancelada'],
+    ['rescheduled', 'schedule_changed', 'un horario reprogramado'],
+    ['started', 'schedule_started', 'un horario iniciado'],
+  ]) {
+    test(`${label} HTTP local: ${description} pasa a revisión aunque haya cupo`, async () => {
+      await offlineFlow(
+        method,
+        async ({ simulator, user, slot, reservation, payment, notify, getPayment, access }) => {
+          if (change === 'cancelled') await call('sp_reservation_cancel', [user, reservation]);
+          else if (change === 'started')
+            await admin.execute(
+              'UPDATE course_schedules SET starts_at=UTC_TIMESTAMP()-INTERVAL 1 HOUR WHERE id=?',
+              [slot],
+            );
+          else {
+            await expire(reservation);
+            const start = new Date(Date.UTC(2090, 0, 1, 12) + ++serial * 60000);
+            const end = new Date(start.getTime() + 3600000);
+            await call('sp_schedule_save', [
+              actor,
+              slot,
+              course,
+              start.toISOString().slice(0, 19).replace('T', ' '),
+              end.toISOString().slice(0, 19).replace('T', ' '),
+              1,
+              'active',
+            ]);
+          }
+          simulator.set(payment.provider_id, { status: 'completed' });
+          assert.equal((await notify()).status, 200);
+          const result = (await getPayment()).data.payment;
+          assert.equal(result.status, 'review');
+          assert.equal(result.reason, reason);
+          assert.equal((await access()).status, 403);
+        },
+      );
+    });
+  }
+
+  test(`${label} HTTP local: diferencias de importe, moneda o método nunca conceden acceso`, async () => {
+    for (const changes of [{ amount: 1 }, { currency: 'USD' }, { method: 'card' }]) {
+      await offlineFlow(
+        method,
+        async ({ request, simulator, payment, cookie, getPayment, access }) => {
+          simulator.set(payment.provider_id, { status: 'completed', ...changes });
+          const response = await request(`/payments/${payment.order_id}/refresh`, {
+            method: 'POST',
+            cookie,
+            body: {},
+          });
+          assert.equal(response.status, changes.method ? 503 : 200);
+          const saved = (await getPayment()).data.payment;
+          assert.equal(saved.status, changes.method ? 'pending' : 'review');
+          if (!changes.method) assert.equal(saved.reason, 'amount_mismatch');
+          assert.equal((await access()).status, 403);
+        },
+      );
+    }
+  });
+
+  test(`${label} HTTP local: respuesta perdida y reinicio conservan la referencia sin otro POST; un 503 no confirma`, async () => {
+    await offlineFlow(
+      method,
+      [
+        async ({ payment, creations, simulator }) => {
+          assert.ok(payment.payment_reference);
+          assert.equal(creations(), 1);
+          assert.equal(simulator.events.filter((event) => event.operation === 'find').length, 1);
+        },
+        async ({
+          request,
+          simulator,
+          reservation,
+          payment,
+          cookie,
+          notify,
+          getPayment,
+          access,
+          creations,
+        }) => {
+          const repeated = await request('/payments', {
+            method: 'POST',
+            cookie,
+            body: { reservationId: reservation, method },
+          });
+          assert.equal(repeated.status, 200);
+          assert.equal(repeated.data.payment.order_id, payment.order_id);
+          assert.equal(repeated.data.payment.payment_reference, payment.payment_reference);
+          simulator.control.failReads = true;
+          const unavailable = await request(`/payments/${payment.order_id}/refresh`, {
+            method: 'POST',
+            cookie,
+            body: {},
+          });
+          assert.equal(unavailable.status, 503);
+          assert.equal((await getPayment()).data.payment.status, 'pending');
+          assert.equal((await access()).status, 403);
+          simulator.control.failReads = false;
+          simulator.set(payment.provider_id, { status: 'completed' });
+          assert.equal(
+            (
+              await notify(
+                payment.provider_id,
+                undefined,
+                method === 'bank_account' ? 'spei.received' : 'charge.succeeded',
+              )
+            ).status,
+            200,
+          );
+          assert.equal((await getPayment()).data.payment.status, 'paid');
+          assert.equal(creations(), 1);
+        },
+      ],
+      { loseResponse: true },
+    );
+  });
+}

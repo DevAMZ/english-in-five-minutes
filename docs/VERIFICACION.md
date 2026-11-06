@@ -1,5 +1,17 @@
 # Verificación del proyecto
 
+## Paynet y SPEI en local — 6 de noviembre de 2026
+
+Pasaron 54 pruebas de pagos, incluidas 18 nuevas de Paynet/SPEI por HTTP, y 90 pruebas unitarias/HTTP. Los recorridos nuevos ejecutan Moleculer y los procedimientos reales en bases MySQL temporales; un servidor HTTP en loopback representa a Openpay. Se usa el cliente HTTP del proyecto, con un adaptador exclusivo de pruebas y credenciales ficticias. La confirmación de estos casos no representa un depósito o una transferencia bancaria real.
+
+La regresión completa con los cinco archivos de integración pasó con 108 pruebas y cero fallos. Formato y comprobación de diferencias aprobados. El diagnóstico final encontró cero bases y cero cuentas temporales `eifm_test_<identificador>` restantes. Resultados locales en `.local/verification/paynet-spei-unit.log`, `paynet-spei-local-all.log`, `paynet-spei-regression-local.log` y `paynet-spei-cleanup.json`, fuera de Git.
+
+Comprobados para ambos métodos: referencia pendiente sin acceso; webhook autenticado que consulta al proveedor e ignora los datos manipulados del cuerpo; veinte notificaciones concurrentes con una sola confirmación; acceso al aula y progreso persistente; pago tardío con cupo; revisión sin desplazar al otro alumno cuando no hay cupo; dos pagos para el último lugar; reserva cancelada y horario reprogramado o iniciado; diferencias de importe, moneda o método; respuesta perdida después de crear la referencia; reinicio del broker sin otro POST; y respuesta HTTP 503/HTML sin confirmación prematura.
+
+Los comandos `npm run test:payments:local` y `npm run test:integration:local` exigen MySQL local y bloquean peticiones HTTP externas y redirecciones. Dos pruebas unitarias comprobaron este bloqueo; también se verificó que una configuración MySQL remota se rechace antes de iniciar los tests. Guía: [Pruebas locales de Paynet y SPEI](PRUEBAS_PAGOS_LOCALES.md).
+
+Este trabajo no modifica servicios productivos, procedimientos, migraciones, variables personales ni el frontend. No se contactó Netlify, no se publicaron cambios ni se subieron ramas a GitHub. Las bases y cuentas temporales se eliminan al terminar cada suite; las publicaciones y pruebas con Openpay externo siguen pendientes de una petición expresa del usuario.
+
 ## CVV según la tarjeta — 4 de noviembre de 2026
 
 Frontend `f80f2a5` publicado y bundle `/assets/index-LIiazYeL.js` comprobado en Netlify. El código de seguridad exige tres dígitos para las tarjetas ordinarias admitidas y cuatro para American Express. Comprobados en el navegador: rechazo de códigos incompletos, límite al escribir y pegar, eliminación de letras y separadores, prefijos American Express 34/37, y limpieza del código al cambiar entre longitudes. La validación nativa bloqueó el envío de American Express con tres dígitos. Visa con tres dígitos se tokenizó en Openpay sandbox real y mantuvo las opciones MSI. El CVV se mantuvo oculto en la interfaz y no se incluyó en los resultados de diagnóstico.

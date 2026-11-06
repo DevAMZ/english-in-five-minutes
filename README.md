@@ -64,6 +64,8 @@ scripts/              Preparación del entorno
 
 La prueba de integración necesita las credenciales administrativas de desarrollo. Crea y elimina exclusivamente una base y una cuenta `eifm_test_<identificador aleatorio>`. No ejecuta pruebas destructivas sobre la base de la aplicación.
 
+Para verificar pagos sin contactar servicios externos, usa `npm run test:payments:local`. Para toda la integración con la misma protección, usa `npm run test:integration:local`. Ambos exigen MySQL local y bloquean peticiones HTTP externas y redirecciones; no publican en Netlify. Consulta [los escenarios y el alcance de las pruebas locales](docs/PRUEBAS_PAGOS_LOCALES.md).
+
 ## Estado y alcance
 
 - Implementado: registro de alumnos; login con bcrypt; sesiones revocables con cookies HttpOnly; recuperación con token de un solo uso; perfil; roles; gestión de usuarios; cursos en borrador, publicados e inactivos; catálogo; filtros y paginación; dashboard; bitácora; horarios, cupos y apartados de 15 minutos con cancelación e historial.
@@ -72,7 +74,7 @@ La prueba de integración necesita las credenciales administrativas de desarroll
 - Correo con Gmail por SMTP cifrado, remitente derivado de la cuenta, comprobación de conexión sin mensajes y errores sanitizados. En la instalación personal ya está activo; el usuario confirmó la recepción real del correo y el cambio de contraseña. En una instalación nueva se configura la cuenta y su contraseña de aplicación. Resend conserva su adaptador HTTPS con idempotencia como alternativa opcional.
 - Acceso con Google: botón oficial, registro de alumnos, vinculación con contraseña actual, nonce de un solo uso y sesiones propias. El usuario confirmó la vinculación de su cuenta existente y el inicio de sesión real con Google en local. En instalaciones nuevas se configura GOOGLE_CLIENT_ID.
 - Implementados Mis cursos, módulos y lecciones con borradores, publicación, archivado, vistas previas y avance del alumno. El acceso depende de inscripciones y pagos válidos; los reembolsos conservan el historial y retiran el acceso correspondiente.
-- Verificado contra MySQL 8.0.46: 88 pruebas unitarias y HTTP, más 90 de integración. Las mismas 90 de integración pasaron en Aiven y las 88 unitarias/HTTP en Node.js 24 de Alwaysdata. También se completaron anteriormente un pago de prueba con 3D Secure y la devolución total de $1.00 MXN con el proveedor sandbox real. Consulta [los resultados](docs/VERIFICACION.md).
+- Suite local verificada contra MySQL 8.0.46: 90 pruebas unitarias/HTTP y 108 de integración, incluidas 54 de pagos. En la verificación remota anterior pasaron 90 de integración en Aiven y 88 unitarias/HTTP en Node.js 24 de Alwaysdata; no se repitieron durante el trabajo local. También se completaron anteriormente un pago de prueba con 3D Secure y la devolución total de $1.00 MXN con el proveedor sandbox real. Consulta [los resultados](docs/VERIFICACION.md).
 - Semillas y panel personal verificados: un superadministrador activo y tres cursos publicados. En una instalación nueva, completa `BOOTSTRAP_ADMIN_EMAIL` y `BOOTSTRAP_ADMIN_PASSWORD` en `apps/api/.env` y ejecuta `npm run db:seed`. Las pruebas usan cuentas temporales independientes.
 
 ## Git y despliegue

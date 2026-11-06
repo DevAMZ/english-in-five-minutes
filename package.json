@@ -32,6 +32,8 @@
     "google:check": "npm run google:check -w @eifm/api",
     "test": "npm test -w @eifm/api",
     "test:integration": "npm run test:integration -w @eifm/api",
+    "test:payments:local": "node apps/api/scripts/payments-local-test.mjs",
+    "test:integration:local": "node apps/api/scripts/payments-local-test.mjs --all",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
