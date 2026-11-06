@@ -9,20 +9,39 @@ import {
   Landmark,
   Wallet,
 } from 'lucide-react';
-import { Button, currency, Field, Notice, ResourceState } from '../../components/ui';
+import {
+  Button,
+  currency,
+  Field,
+  Notice,
+  ResourceState,
+  ActionLink,
+  SelectField,
+  Form,
+} from '../../components/ui';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../services/api';
 import { HoldCountdown, scheduleDate } from '../booking/shared';
 import { loadOpenpay, tokenize } from './openpay';
 import PaymentBrands from './PaymentBrands';
-
 const methods = {
-  card: { label: 'Tarjeta', Icon: CreditCard },
-  store: { label: 'Efectivo Paynet', Icon: Banknote },
-  bank_account: { label: 'Transferencia SPEI', Icon: Landmark },
-  alipay: { label: 'Alipay', Icon: Wallet },
+  card: {
+    label: 'Tarjeta',
+    Icon: CreditCard,
+  },
+  store: {
+    label: 'Efectivo Paynet',
+    Icon: Banknote,
+  },
+  bank_account: {
+    label: 'Transferencia SPEI',
+    Icon: Landmark,
+  },
+  alipay: {
+    label: 'Alipay',
+    Icon: Wallet,
+  },
 };
-
 export default function CheckoutPage() {
   const { id } = useParams(),
     navigate = useNavigate();
@@ -41,9 +60,15 @@ export default function CheckoutPage() {
     try {
       const result = await api('/payments', {
         method: 'POST',
-        body: { reservationId: data.id, method, ...fields },
+        body: {
+          reservationId: data.id,
+          method,
+          ...fields,
+        },
       });
-      navigate(`/pagos/${result.payment.order_id}`, { replace: true });
+      navigate(`/pagos/${result.payment.order_id}`, {
+        replace: true,
+      });
     } catch (error) {
       setError(error);
       reservation.reload();
@@ -99,9 +124,9 @@ export default function CheckoutPage() {
               <>
                 <h2>Ya existe un intento de pago.</h2>
                 <p>Consulta su resultado o su referencia para continuar.</p>
-                <Link className="button button-primary" to={`/pagos/${data.order_id}`}>
+                <ActionLink className="button button-primary" to={`/pagos/${data.order_id}`}>
                   Ver mi pago <ArrowUpRight size={18} />
-                </Link>
+                </ActionLink>
               </>
             ) : data.status !== 'held' ? (
               <Notice>
@@ -116,7 +141,7 @@ export default function CheckoutPage() {
                   {(settings.data.methods || ['card']).map((value) => {
                     const item = methods[value];
                     return (
-                      <button
+                      <Button
                         key={value}
                         type="button"
                         aria-pressed={method === value}
@@ -128,7 +153,7 @@ export default function CheckoutPage() {
                       >
                         <item.Icon size={21} />
                         {item.label}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -174,7 +199,6 @@ export default function CheckoutPage() {
     </section>
   );
 }
-
 function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
   const provider = useRef(null),
     device = useRef(''),
@@ -238,12 +262,18 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
     };
     const expectedCvvLength = /^3[47]/.test(input.card_number) ? 4 : 3;
     const invalid = !provider.current.card.validateCardNumber(input.card_number)
-      ? { number: 'El número de tarjeta no es válido.' }
+      ? {
+          number: 'El número de tarjeta no es válido.',
+        }
       : !provider.current.card.validateExpiry(input.expiration_month, input.expiration_year)
-        ? { year: 'Revisa el mes y el año de vencimiento.' }
+        ? {
+            year: 'Revisa el mes y el año de vencimiento.',
+          }
         : !new RegExp(`^[0-9]{${expectedCvvLength}}$`).test(input.cvv2) ||
             !provider.current.card.validateCVC(input.cvv2, input.card_number)
-          ? { cvv: `El código de seguridad debe tener ${expectedCvvLength} dígitos.` }
+          ? {
+              cvv: `El código de seguridad debe tener ${expectedCvvLength} dígitos.`,
+            }
           : null;
     if (invalid) {
       setFields(invalid);
@@ -257,7 +287,10 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
       const tokenId = await tokenize(provider.current, input);
       const result = await api('/payments/card-options', {
         method: 'POST',
-        body: { reservationId: reservation.id, tokenId },
+        body: {
+          reservationId: reservation.id,
+          tokenId,
+        },
       });
       form.current?.reset();
       setToken(tokenId);
@@ -278,11 +311,16 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
       <PaymentBrands selected={card?.brand || brand} />
       {error && <Notice>{error.message}</Notice>}
       {card ? (
-        <form
+        <Form
           className="stack-form"
           onSubmit={(event) => {
             event.preventDefault();
-            onPay({ tokenId: token, deviceSessionId: device.current, installments, points });
+            onPay({
+              tokenId: token,
+              deviceSessionId: device.current,
+              installments,
+              points,
+            });
           }}
         >
           <h2>Revisa tu forma de pago</h2>
@@ -291,48 +329,42 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
             {card.type === 'credit' ? ' · Crédito' : card.type === 'debit' ? ' · Débito' : ''}
           </p>
           {card.installments.length > 0 ? (
-            <label className="field">
-              <span>Plazo de pago</span>
-              <select
-                value={installments}
-                disabled={busy || points !== 'NONE'}
-                onChange={(event) => setInstallments(Number(event.target.value))}
-              >
-                <option value={1}>Una sola exhibición</option>
-                {card.installments.map((term) => (
-                  <option key={term} value={term}>
-                    {term} meses sin intereses
-                  </option>
-                ))}
-              </select>
-              <small>
-                Los plazos están sujetos a las condiciones y aprobación del banco emisor.
-              </small>
-            </label>
+            <SelectField
+              value={installments}
+              disabled={busy || points !== 'NONE'}
+              onChange={(event) => setInstallments(Number(event.target.value))}
+              label="Plazo de pago"
+              hint="Los plazos están sujetos a las condiciones y aprobación del banco emisor."
+            >
+              <option value={1}>Una sola exhibición</option>
+              {card.installments.map((term) => (
+                <option key={term} value={term}>
+                  {term} meses sin intereses
+                </option>
+              ))}
+            </SelectField>
           ) : (
             <p>Pago en una sola exhibición.</p>
           )}
           {card.points && (
-            <label className="field">
-              <span>Pago con puntos</span>
-              <select
-                value={points}
-                disabled={busy}
-                onChange={(event) => {
-                  setPoints(event.target.value);
-                  setInstallments(1);
-                }}
-              >
-                <option value="NONE">Sin utilizar puntos</option>
-                <option value="MIXED">Puntos y pesos</option>
-                {card.points_full_payment && <option value="ONLY_POINTS">Solo puntos</option>}
-              </select>
-              {card.points_balance != null && (
-                <small>
-                  Puntos disponibles equivalentes a {currency(card.points_balance)} MXN.
-                </small>
-              )}
-            </label>
+            <SelectField
+              value={points}
+              disabled={busy}
+              onChange={(event) => {
+                setPoints(event.target.value);
+                setInstallments(1);
+              }}
+              label="Pago con puntos"
+              hint={
+                card.points_balance != null
+                  ? `Puntos disponibles equivalentes a ${currency(card.points_balance)} MXN.`
+                  : undefined
+              }
+            >
+              <option value="NONE">Sin utilizar puntos</option>
+              <option value="MIXED">Puntos y pesos</option>
+              {card.points_full_payment && <option value="ONLY_POINTS">Solo puntos</option>}
+            </SelectField>
           )}
           <Button type="submit" loading={busy}>
             Pagar {currency(reservation.price_snapshot)} MXN <ArrowUpRight size={18} />
@@ -349,9 +381,9 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
           >
             Cambiar tarjeta
           </Button>
-        </form>
+        </Form>
       ) : (
-        <form
+        <Form
           ref={form}
           onSubmit={prepare}
           autoComplete="off"
@@ -463,7 +495,7 @@ function CardCheckout({ settings, reservation, busy, onBusy, onPay }) {
             </Button>
           </fieldset>
           {!ready && <p role="status">Preparando la conexión segura con Openpay…</p>}
-        </form>
+        </Form>
       )}
       <p className="checkout-security">
         <ShieldCheck size={19} /> Openpay recibe los datos de tu tarjeta. Tu banco puede pedir una

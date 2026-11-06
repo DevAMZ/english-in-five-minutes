@@ -1,14 +1,23 @@
 import { useRef, useState } from 'react';
-import { Button, Modal, Notice, Pagination, ResourceState } from '../../components/ui';
+import {
+  Button,
+  Modal,
+  Notice,
+  Pagination,
+  ResourceState,
+  Radio,
+  Field,
+  Checkbox,
+  Form,
+} from '../../components/ui';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../services/api';
 import { scheduleDate } from '../booking/shared';
-
 const money = (amount, code) =>
-  new Intl.NumberFormat('es-MX', { style: 'currency', currency: code || 'MXN' }).format(
-    Number(amount),
-  );
-
+  new Intl.NumberFormat('es-MX', {
+    style: 'currency',
+    currency: code || 'MXN',
+  }).format(Number(amount));
 export default function ReviewResolution({ payment, user, onResolved }) {
   const [mode, setMode] = useState(''),
     [page, setPage] = useState(1),
@@ -47,8 +56,18 @@ export default function ReviewResolution({ payment, user, onResolved }) {
         method: 'POST',
         body: {
           reason,
-          ...(mode === 'reassign' ? { scheduleId: selected.id } : { confirm: true }),
-          ...(mode === 'external-refund' ? { evidence } : {}),
+          ...(mode === 'reassign'
+            ? {
+                scheduleId: selected.id,
+              }
+            : {
+                confirm: true,
+              }),
+          ...(mode === 'external-refund'
+            ? {
+                evidence,
+              }
+            : {}),
         },
       });
       onResolved(result);
@@ -174,7 +193,7 @@ export default function ReviewResolution({ payment, user, onResolved }) {
             if (!locked.current) setMode('');
           }}
         >
-          <form className="resolution-form" onSubmit={submit}>
+          <Form className="resolution-form" onSubmit={submit}>
             {error && <Notice>{error.message}</Notice>}
             {mode === 'reassign' ? (
               <>
@@ -193,7 +212,7 @@ export default function ReviewResolution({ payment, user, onResolved }) {
                   <legend>Horarios disponibles · Ciudad de México</legend>
                   {resource.data?.data.map((schedule) => (
                     <label key={schedule.id} className="resolution-option">
-                      <input
+                      <Radio
                         type="radio"
                         name="schedule"
                         checked={selected?.id === schedule.id}
@@ -238,28 +257,31 @@ export default function ReviewResolution({ payment, user, onResolved }) {
                 )}
               </>
             )}
-            <label className="field" htmlFor="resolution-reason">
-              <span>Motivo de la resolución</span>
-              <textarea
-                id="resolution-reason"
-                name="reason"
-                rows={3}
-                maxLength={250}
-                required
-                disabled={busy}
-                placeholder="Explica por qué se reasigna el horario o se devuelve el pago."
-              />
-            </label>
+            <Field
+              id="resolution-reason"
+              name="reason"
+              rows={3}
+              maxLength={250}
+              required
+              disabled={busy}
+              placeholder="Explica por qué se reasigna el horario o se devuelve el pago."
+              label="Motivo de la resolución"
+              multiline
+            />
             <div className="modal-actions">
               {mode === 'external-refund' && (
                 <div className="external-refund-evidence">
-                  <label className="field">
-                    <span>Folio o referencia del comprobante de devolución</span>
-                    <input name="evidence" minLength={3} maxLength={120} required disabled={busy} />
-                    <small>Conserva el comprobante que acredita la devolución total.</small>
-                  </label>
+                  <Field
+                    name="evidence"
+                    minLength={3}
+                    maxLength={120}
+                    required
+                    disabled={busy}
+                    label="Folio o referencia del comprobante de devolución"
+                    hint="Conserva el comprobante que acredita la devolución total."
+                  />
                   <label>
-                    <input type="checkbox" required disabled={busy} /> Confirmo que la devolución
+                    <Checkbox type="checkbox" required disabled={busy} /> Confirmo que la devolución
                     total ya se completó por fuera de Openpay.
                   </label>
                 </div>
@@ -275,7 +297,7 @@ export default function ReviewResolution({ payment, user, onResolved }) {
                     : 'Sí, devolver el importe total'}
               </Button>
             </div>
-          </form>
+          </Form>
         </Modal>
       )}
     </>

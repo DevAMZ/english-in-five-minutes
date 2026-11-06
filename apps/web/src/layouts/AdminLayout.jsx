@@ -13,9 +13,8 @@ import {
   CalendarCheck2,
   CreditCard,
 } from 'lucide-react';
-import { Brand, Notice, roleLabel } from '../components/ui';
+import { Brand, Notice, roleLabel, Button } from '../components/ui';
 import { useAuth } from '../features/auth/AuthContext';
-
 export default function AdminLayout() {
   const { user, logout } = useAuth(),
     [open, setOpen] = useState(false),
@@ -80,10 +79,10 @@ export default function AdminLayout() {
             <ExternalLink size={18} />
             Ver sitio público
           </Link>
-          <button onClick={() => logout().catch(setError)}>
+          <Button onClick={() => logout().catch(setError)} type="button">
             <LogOut size={18} />
             Cerrar sesión
-          </button>
+          </Button>
           <div className="sidebar-user">
             <span className="avatar">{user.first_name.slice(0, 1)}</span>
             <div>
@@ -96,14 +95,15 @@ export default function AdminLayout() {
       <div className="admin-main">
         <header className="admin-topbar">
           <div>
-            <button
+            <Button
               className="mobile-menu icon-button"
               aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
               aria-expanded={open}
               onClick={() => setOpen(!open)}
+              type="button"
             >
               {open ? <X /> : <Menu />}
-            </button>
+            </Button>
             <span>
               Administración <span className="breadcrumb-slash">/</span> <strong>{title}</strong>
             </span>

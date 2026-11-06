@@ -1,5 +1,15 @@
 # Verificación del proyecto
 
+## Paleta cian, Material UI y errores de formulario — 6 de noviembre de 2026
+
+Tema con los cinco colores del PDF, superficies claras y texto oscuro. Migrados los controles de los formularios a MUI, los calendarios a MUI X Community con Luxon y español, y el progreso a `LinearProgress`. Los formularios usan `noValidate` y Zod para mostrar errores accesibles sin burbujas nativas; conservan las restricciones existentes y la validación del servidor. Se mantienen el envío por `FormData`, el formato del número de tarjeta y el CVV de tres o cuatro dígitos. Pantallas y calendario con carga bajo demanda.
+
+Pasaron 13 pruebas de interfaz, 90 pruebas unitarias/HTTP del API y 54 pruebas de pagos con MySQL local y procedimientos reales. La suite de interfaz comprueba obligatoriedad, correo, longitudes, importes, selectores, confirmación de devolución externa, formato local de fechas, vinculación con Google sin contraseña, formato de tarjeta, CVV de American Express, tokenización simulada, MSI, puntos, débito y solicitudes Paynet/SPEI con Alipay oculto. Compilación aprobada y auditoría de dependencias de producción sin vulnerabilidades reportadas.
+
+La revisión con cuentas y base MySQL temporales comprobó creación de un curso con acentos y emoji, creación y edición de un horario mediante calendario y selectores, conservación de la hora de Ciudad de México, acceso al aula, guardado de progreso y navegación móvil. Evidencias locales en `.local/verification/mui-*.log` y `.local/previews/`, excluidas de Git. Guía: [Diseño con Material UI](DISENO_MUI.md).
+
+No se cambiaron servicios, procedimientos, migraciones ni credenciales. No se contactó Netlify ni se publicaron cambios.
+
 ## Paynet y SPEI en local — 6 de noviembre de 2026
 
 Pasaron 54 pruebas de pagos, incluidas 18 nuevas de Paynet/SPEI por HTTP, y 90 pruebas unitarias/HTTP. Los recorridos nuevos ejecutan Moleculer y los procedimientos reales en bases MySQL temporales; un servidor HTTP en loopback representa a Openpay. Se usa el cliente HTTP del proyecto, con un adaptador exclusivo de pruebas y credenciales ficticias. La confirmación de estos casos no representa un depósito o una transferencia bancaria real.

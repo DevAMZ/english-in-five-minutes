@@ -2,9 +2,17 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, Check, Search, Sparkles, Target } from 'lucide-react';
 import { useResource } from '../../hooks/useResource';
-import { Button, currency, levelLabel, Pagination, ResourceState } from '../../components/ui';
+import {
+  Button,
+  currency,
+  levelLabel,
+  Pagination,
+  ResourceState,
+  Field,
+  Form,
+  ActionLink,
+} from '../../components/ui';
 import CourseSchedules from '../booking/CourseSchedules';
-
 export function CourseCard({ course, index = 0 }) {
   return (
     <article className="course-card">
@@ -83,7 +91,7 @@ export function CoursesPage() {
           <p>No importa dónde empieces. Lo importante es hacia dónde quieres ir.</p>
         </div>
       </div>
-      <form
+      <Form
         className="search-bar"
         onSubmit={(event) => {
           event.preventDefault();
@@ -92,15 +100,16 @@ export function CoursesPage() {
         }}
       >
         <Search size={20} />
-        <input
+        <Field
           aria-label="Buscar cursos"
           placeholder="¿Qué te gustaría aprender?"
           value={query}
           maxLength={100}
           onChange={(event) => setQuery(event.target.value)}
+          label="Buscar cursos"
         />
         <Button type="submit">Buscar</Button>
-      </form>
+      </Form>
       <ResourceState
         {...resource}
         retry={resource.reload}
@@ -157,10 +166,10 @@ export function CoursePage() {
               {currency(course.price)} <small>MXN</small>
             </strong>
             <p>Elige un horario y aparta tu lugar durante 15 minutos, sin cargos.</p>
-            <Link className="button button-primary" to="#horarios">
+            <ActionLink className="button button-primary" to="#horarios">
               Ver horarios disponibles
               <ArrowUpRight size={18} />
-            </Link>
+            </ActionLink>
             <small>
               <Check size={15} />
               Apartado temporal, pendiente de confirmación

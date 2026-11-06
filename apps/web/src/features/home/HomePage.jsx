@@ -13,8 +13,7 @@ import {
 import { Link } from 'react-router-dom';
 import { useResource } from '../../hooks/useResource';
 import { CourseCard } from '../courses/Courses';
-import { ResourceState } from '../../components/ui';
-
+import { ResourceState, ActionLink } from '../../components/ui';
 export default function HomePage() {
   const courses = useResource('/courses?limit=3');
   return (
@@ -44,9 +43,9 @@ export default function HomePage() {
             Encuentra tu ruta, gana confianza y abre la puerta a lo que viene.
           </p>
           <div className="hero-actions">
-            <Link to="/cursos" className="button button-primary">
+            <ActionLink to="/cursos" className="button button-primary">
               Encuentra tu curso <ArrowUpRight size={20} />
-            </Link>
+            </ActionLink>
             <a href="#metodo" className="text-link">
               Conoce el método <ArrowRight size={17} />
             </a>
@@ -201,9 +200,9 @@ export default function HomePage() {
             <br />
             Descubre hasta dónde puedes llegar.
           </h2>
-          <Link to="/registro" className="button button-lime">
+          <ActionLink to="/registro" className="button button-lime">
             Quiero dar el primer paso <ArrowUpRight size={20} />
-          </Link>
+          </ActionLink>
           <span className="cta-star">✳</span>
         </div>
       </section>

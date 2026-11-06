@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, Check, LockKeyhole, Sparkles } from 'lucide-react';
-import { Brand, Button, Field, Notice } from '../../components/ui';
+import { Brand, Button, Field, Notice, Form } from '../../components/ui';
 import { api } from '../../services/api';
 import { useAuth } from './AuthContext';
 import { GoogleLogin } from './GoogleAccess';
-
 const settings = {
   login: ['Qué gusto verte de nuevo.', 'Tu siguiente paso está esperándote.', 'Iniciar sesión'],
   signup: [
@@ -47,12 +46,16 @@ export default function AuthPage({ mode }) {
       if (data.password !== data.confirmPassword) {
         setError({
           message: 'Las contraseñas no coinciden.',
-          fields: { confirmPassword: 'Las contraseñas no coinciden.' },
+          fields: {
+            confirmPassword: 'Las contraseñas no coinciden.',
+          },
         });
         return;
       }
       if (new TextEncoder().encode(data.password).length > 72) {
-        setError({ message: 'La contraseña es demasiado larga. Reduce su longitud.' });
+        setError({
+          message: 'La contraseña es demasiado larga. Reduce su longitud.',
+        });
         return;
       }
     }
@@ -69,7 +72,9 @@ export default function AuthPage({ mode }) {
             : signedIn.role === 'student'
               ? '/mi-cuenta'
               : '/admin',
-          { replace: true },
+          {
+            replace: true,
+          },
         );
       } else {
         const path = {
@@ -79,7 +84,13 @@ export default function AuthPage({ mode }) {
         }[mode];
         const result = await api(path, {
           method: 'POST',
-          body: mode === 'reset' ? { ...data, token } : data,
+          body:
+            mode === 'reset'
+              ? {
+                  ...data,
+                  token,
+                }
+              : data,
         });
         setSuccess(result.message);
       }
@@ -144,13 +155,15 @@ export default function AuthPage({ mode }) {
                     : signedIn.role === 'student'
                       ? '/mi-cuenta'
                       : '/admin',
-                  { replace: true },
+                  {
+                    replace: true,
+                  },
                 );
               }}
             />
           )}
           {!success && (
-            <form className="stack-form" onSubmit={onSubmit}>
+            <Form className="stack-form" onSubmit={onSubmit}>
               {mode === 'signup' && (
                 <div className="form-row">
                   <Field
@@ -230,7 +243,7 @@ export default function AuthPage({ mode }) {
               {mode === 'reset' && !/^[a-f0-9]{64}$/.test(token) && (
                 <Notice>Abre el enlace que recibiste por correo o solicita uno nuevo.</Notice>
               )}
-            </form>
+            </Form>
           )}
           <p className="auth-switch">
             {mode === 'login' ? (

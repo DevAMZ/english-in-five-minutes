@@ -1,10 +1,22 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarCheck2 } from 'lucide-react';
-import { Button, currency, Pagination, ResourceState } from '../../components/ui';
+import {
+  Button,
+  currency,
+  Pagination,
+  ResourceState,
+  Field,
+  SelectField,
+  Form,
+  TableCell,
+  TableRow,
+  TableHead,
+  TableBody,
+  Table,
+} from '../../components/ui';
 import { useResource } from '../../hooks/useResource';
 import { HoldCountdown, ReservationStatus, scheduleDate } from './shared';
-
 export default function AdminReservations() {
   const [params] = useSearchParams();
   const schedule = /^[1-9]\d*$/.test(params.get('horario') || '') ? params.get('horario') : '';
@@ -27,7 +39,7 @@ export default function AdminReservations() {
         </Button>
       </div>
       <section className="panel">
-        <form
+        <Form
           className="admin-search booking-filters"
           onSubmit={(event) => {
             event.preventDefault();
@@ -37,22 +49,23 @@ export default function AdminReservations() {
             setPage(1);
           }}
         >
-          <input
+          <Field
             type="search"
             name="search"
             maxLength={100}
             placeholder="Alumno, correo o curso…"
             aria-label="Buscar reservas"
+            label="Buscar reservas"
           />
-          <select name="status" aria-label="Estado de la reserva">
+          <SelectField name="status" aria-label="Estado de la reserva" label="Estado de la reserva">
             <option value="">Todos los estados</option>
             <option value="held">Apartados vigentes</option>
             <option value="expired">Vencidas</option>
             <option value="cancelled">Canceladas</option>
             <option value="confirmed">Confirmadas</option>
-          </select>
+          </SelectField>
           <Button variant="secondary">Filtrar</Button>
-        </form>
+        </Form>
         {schedule && (
           <p className="muted">
             Horario #{schedule} ·{' '}
@@ -73,31 +86,31 @@ export default function AdminReservations() {
         )}
         {resource.data?.data.length > 0 && (
           <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Alumno</th>
-                  <th>Curso y horario</th>
-                  <th>Importe</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Alumno</TableCell>
+                  <TableCell>Curso y horario</TableCell>
+                  <TableCell>Importe</TableCell>
+                  <TableCell>Estado</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {resource.data.data.map((reservation) => (
-                  <tr key={reservation.id}>
-                    <td>
+                  <TableRow key={reservation.id}>
+                    <TableCell>
                       <strong>{reservation.student_name}</strong>
                       <small>{reservation.email}</small>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <strong>{reservation.course_title_snapshot}</strong>
                       <small>
                         {scheduleDate(reservation.starts_at)} · Horario #{reservation.schedule_id} ·
                         Reserva #{reservation.id}
                       </small>
-                    </td>
-                    <td>{currency(reservation.price_snapshot)}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{currency(reservation.price_snapshot)}</TableCell>
+                    <TableCell>
                       <ReservationStatus status={reservation.status} />
                       {reservation.status === 'held' && (
                         <HoldCountdown
@@ -106,11 +119,11 @@ export default function AdminReservations() {
                           onExpired={resource.reload}
                         />
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
         {resource.data && resource.data.total > 0 && (

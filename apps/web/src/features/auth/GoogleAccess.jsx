@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Field, Notice } from '../../components/ui';
+import { Button, Field, Notice, Form } from '../../components/ui';
 import { api } from '../../services/api';
 import { prepareGoogleLogin } from '../../services/google-login';
-
 let googleScript;
 function loadGoogle() {
   if (window.google?.accounts?.id) return Promise.resolve(window.google.accounts.id);
@@ -31,11 +30,16 @@ function loadGoogle() {
     });
   return googleScript;
 }
-
 function GoogleButton({ challenge, onCredential, onError, disabled }) {
   const container = useRef(null);
-  const callbacks = useRef({ onCredential, onError });
-  callbacks.current = { onCredential, onError };
+  const callbacks = useRef({
+    onCredential,
+    onError,
+  });
+  callbacks.current = {
+    onCredential,
+    onError,
+  };
   useEffect(() => {
     let active = true;
     const node = container.current;
@@ -79,7 +83,6 @@ function GoogleButton({ challenge, onCredential, onError, disabled }) {
     />
   );
 }
-
 export function GoogleLogin({ onSuccess, onBusy, disabled = false }) {
   const [enabled, setEnabled] = useState(false),
     [challenge, setChallenge] = useState(null),
@@ -107,7 +110,9 @@ export function GoogleLogin({ onSuccess, onBusy, disabled = false }) {
   }
   useEffect(() => {
     const controller = new AbortController();
-    api('/auth/google/config', { signal: controller.signal })
+    api('/auth/google/config', {
+      signal: controller.signal,
+    })
       .then(async (result) => {
         if (controller.signal.aborted || !result.enabled) return;
         setEnabled(true);
@@ -126,7 +131,10 @@ export function GoogleLogin({ onSuccess, onBusy, disabled = false }) {
     try {
       const result = await api('/auth/google/login', {
         method: 'POST',
-        body: { credential: value, ...profile },
+        body: {
+          credential: value,
+          ...profile,
+        },
       });
       setCredential('');
       onSuccess(result.user);
@@ -155,7 +163,7 @@ export function GoogleLogin({ onSuccess, onBusy, disabled = false }) {
         />
       )}
       {credential && (
-        <form
+        <Form
           className="stack-form google-profile"
           onSubmit={(event) => {
             event.preventDefault();
@@ -187,7 +195,7 @@ export function GoogleLogin({ onSuccess, onBusy, disabled = false }) {
           <Button type="submit" loading={busy} disabled={disabled}>
             Completar mi registro con Google
           </Button>
-        </form>
+        </Form>
       )}
       {error && !credential && (
         <Button
@@ -205,7 +213,6 @@ export function GoogleLogin({ onSuccess, onBusy, disabled = false }) {
     </div>
   );
 }
-
 export function GoogleAccount() {
   const [status, setStatus] = useState(null),
     [challenge, setChallenge] = useState(null),
@@ -215,10 +222,14 @@ export function GoogleAccount() {
   const running = useRef(false);
   useEffect(() => {
     const controller = new AbortController();
-    api('/auth/google/config', { signal: controller.signal })
+    api('/auth/google/config', {
+      signal: controller.signal,
+    })
       .then(async (config) => {
         if (!config.enabled || controller.signal.aborted) return;
-        const result = await api('/auth/google/status', { signal: controller.signal });
+        const result = await api('/auth/google/status', {
+          signal: controller.signal,
+        });
         if (!controller.signal.aborted) setStatus(result);
       })
       .catch((error) => {
@@ -239,7 +250,10 @@ export function GoogleAccount() {
       setChallenge(
         await api('/auth/google/challenge', {
           method: 'POST',
-          body: { purpose: 'link', password },
+          body: {
+            purpose: 'link',
+            password,
+          },
         }),
       );
       form.reset();
@@ -256,8 +270,16 @@ export function GoogleAccount() {
     setBusy(true);
     setError(null);
     try {
-      const result = await api('/auth/google/link', { method: 'POST', body: { credential } });
-      setStatus({ ...status, linked: true });
+      const result = await api('/auth/google/link', {
+        method: 'POST',
+        body: {
+          credential,
+        },
+      });
+      setStatus({
+        ...status,
+        linked: true,
+      });
       setMessage(result.message);
     } catch (error) {
       setError(error);
@@ -284,7 +306,7 @@ export function GoogleAccount() {
             perfil. Conservarás tus cursos, reservas y permisos.
           </p>
           {!challenge && (
-            <form className="stack-form" onSubmit={prepare}>
+            <Form className="stack-form" onSubmit={prepare}>
               <Field
                 name="googlePassword"
                 label="Contraseña actual"
@@ -296,7 +318,7 @@ export function GoogleAccount() {
               <Button type="submit" loading={busy}>
                 Preparar la vinculación con Google
               </Button>
-            </form>
+            </Form>
           )}
           {challenge && (
             <GoogleButton

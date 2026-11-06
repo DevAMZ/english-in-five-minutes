@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
-import { Brand } from '../components/ui';
+import { Brand, Button, ActionLink } from '../components/ui';
 import { useAuth } from '../features/auth/AuthContext';
-
 export default function PublicLayout() {
   const [open, setOpen] = useState(false);
   const { user } = useAuth();
@@ -12,14 +11,15 @@ export default function PublicLayout() {
       <header className="site-header">
         <div className="container nav-bar">
           <Brand />
-          <button
+          <Button
             className="mobile-menu icon-button"
             aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={open}
             onClick={() => setOpen(!open)}
+            type="button"
           >
             {open ? <X /> : <Menu />}
-          </button>
+          </Button>
           <nav
             className={open ? 'site-nav open' : 'site-nav'}
             onClick={() => setOpen(false)}
@@ -33,21 +33,21 @@ export default function PublicLayout() {
             {user ? (
               <>
                 <NavLink to="/mis-cursos">Mis cursos</NavLink>
-                <Link
+                <ActionLink
                   className="button button-primary button-small"
                   to={user.role === 'student' ? '/mi-cuenta' : '/admin'}
                 >
                   Mi espacio <ArrowUpRight size={17} />
-                </Link>
+                </ActionLink>
               </>
             ) : (
               <>
                 <NavLink to="/login" className="login-link">
                   Iniciar sesión
                 </NavLink>
-                <Link className="button button-primary button-small" to="/registro">
+                <ActionLink className="button button-primary button-small" to="/registro">
                   Empieza hoy <ArrowUpRight size={17} />
-                </Link>
+                </ActionLink>
               </>
             )}
           </nav>

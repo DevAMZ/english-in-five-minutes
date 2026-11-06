@@ -1,10 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowUpRight, BookOpen, CheckCircle2, Circle, PlayCircle } from 'lucide-react';
-import { Button, Notice, Pagination, ResourceState } from '../../components/ui';
+import {
+  Button,
+  Notice,
+  Pagination,
+  ResourceState,
+  Field,
+  Form,
+  ActionLink,
+} from '../../components/ui';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../services/api';
-
+import LinearProgress from '@mui/material/LinearProgress';
 export function CourseProgress({ course }) {
   return (
     <div className="learning-progress">
@@ -15,15 +23,14 @@ export function CourseProgress({ course }) {
         </span>
         <strong>{course.progress_percent}%</strong>
       </div>
-      <progress
-        max="100"
-        value={course.progress_percent}
+      <LinearProgress
+        variant="determinate"
+        value={Number(course.progress_percent)}
         aria-label={`Progreso de ${course.title}`}
       />
     </div>
   );
 }
-
 export function MyCourses({ embedded = false }) {
   const [page, setPage] = useState(1),
     [search, setSearch] = useState('');
@@ -54,7 +61,7 @@ export function MyCourses({ embedded = false }) {
         )}
       </div>
       {!embedded && (
-        <form
+        <Form
           className="admin-search"
           onSubmit={(event) => {
             event.preventDefault();
@@ -62,17 +69,18 @@ export function MyCourses({ embedded = false }) {
             setPage(1);
           }}
         >
-          <input
+          <Field
             type="search"
             name="search"
             aria-label="Buscar en mis cursos"
             placeholder="Busca tu curso"
             maxLength={100}
+            label="Buscar en mis cursos"
           />
           <Button type="submit" variant="secondary">
             Buscar
           </Button>
-        </form>
+        </Form>
       )}
       <ResourceState {...resource} retry={resource.reload} />
       {!resource.loading && !resource.error && resource.data?.data.length === 0 && (
@@ -84,9 +92,9 @@ export function MyCourses({ embedded = false }) {
               : 'Tu siguiente curso empieza aquí.'}
           </h2>
           <p>Tus cursos aparecerán cuando tu inscripción y pago estén confirmados.</p>
-          <Link className="button button-primary" to="/cursos">
+          <ActionLink className="button button-primary" to="/cursos">
             Explorar cursos
-          </Link>
+          </ActionLink>
         </div>
       )}
       <div className="learning-course-grid">
@@ -97,10 +105,10 @@ export function MyCourses({ embedded = false }) {
             <p>{course.summary}</p>
             <CourseProgress course={course} />
             {!course.total_lessons && <p className="muted">Contenido en preparación.</p>}
-            <Link className="button button-primary" to={`/mis-cursos/${course.id}`}>
+            <ActionLink className="button button-primary" to={`/mis-cursos/${course.id}`}>
               {course.total_lessons ? 'Continuar aprendiendo' : 'Ver mi curso'}
               <ArrowUpRight size={17} />
-            </Link>
+            </ActionLink>
           </article>
         ))}
       </div>
@@ -110,7 +118,6 @@ export function MyCourses({ embedded = false }) {
     </section>
   );
 }
-
 export function LessonReader({ lessonId, preview = false, onProgress }) {
   const resource = useResource(
     lessonId ? `${preview ? '/admin' : ''}/learning/lessons/${lessonId}` : null,
@@ -128,7 +135,9 @@ export function LessonReader({ lessonId, preview = false, onProgress }) {
     try {
       const result = await api(`/learning/lessons/${lessonId}/progress`, {
         method: 'PUT',
-        body: { completed: !completed },
+        body: {
+          completed: !completed,
+        },
       });
       setCompletion(result.progress.completed);
       setMessage(result.message);
@@ -202,7 +211,6 @@ export function LessonReader({ lessonId, preview = false, onProgress }) {
     </article>
   );
 }
-
 export function ClassroomPage() {
   const { courseId } = useParams();
   return <Classroom key={courseId} courseId={courseId} />;
@@ -259,7 +267,7 @@ function Classroom({ courseId }) {
               </h2>
               <ResourceState {...modules} retry={modules.reload} />
               {modules.data?.data.map((module) => (
-                <button
+                <Button
                   key={module.id}
                   className={`learning-module-button ${moduleId === module.id ? 'selected' : ''}`}
                   aria-pressed={moduleId === module.id}
@@ -268,6 +276,7 @@ function Classroom({ courseId }) {
                     setLessonId(null);
                     setLessonPage(1);
                   }}
+                  type="button"
                 >
                   <span>
                     {module.position}. {module.title}
@@ -275,7 +284,7 @@ function Classroom({ courseId }) {
                   <small>
                     {module.total_lessons} {module.total_lessons === 1 ? 'lección' : 'lecciones'}
                   </small>
-                </button>
+                </Button>
               ))}
               {modules.data?.total > 20 && (
                 <Pagination
@@ -294,16 +303,17 @@ function Classroom({ courseId }) {
                   {lessons.data?.data.map((lesson) => {
                     const done = completions[lesson.id] ?? Boolean(lesson.completed);
                     return (
-                      <button
+                      <Button
                         key={lesson.id}
                         className={`learning-lesson-button ${lessonId === lesson.id ? 'selected' : ''}`}
                         aria-pressed={lessonId === lesson.id}
                         onClick={() => setLessonId(lesson.id)}
+                        type="button"
                       >
                         {done ? <CheckCircle2 size={18} /> : <PlayCircle size={18} />}
                         <span>{lesson.title}</span>
                         {done && <span className="sr-only">Completada</span>}
-                      </button>
+                      </Button>
                     );
                   })}
                   {lessons.data?.total > 20 && (

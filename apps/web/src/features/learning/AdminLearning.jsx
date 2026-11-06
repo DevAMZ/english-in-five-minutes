@@ -1,50 +1,68 @@
 import { useState } from 'react';
 import { BookOpen, Eye, FileText, Pencil, Plus } from 'lucide-react';
-import { Button, Field, Modal, Notice, Pagination, ResourceState } from '../../components/ui';
+import {
+  Button,
+  Field,
+  Modal,
+  Notice,
+  Pagination,
+  ResourceState,
+  SelectField,
+  Form,
+} from '../../components/ui';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../services/api';
 import CoursePicker from '../booking/CoursePicker';
 import { LessonReader } from './Learning';
-
-const statusLabels = { draft: 'Borrador', published: 'Publicado', archived: 'Archivado' };
+const statusLabels = {
+  draft: 'Borrador',
+  published: 'Publicado',
+  archived: 'Archivado',
+};
 function ContentFilters({ onChange, label }) {
   return (
-    <form
+    <Form
       className="learning-filters"
       onSubmit={(event) => {
         event.preventDefault();
         onChange(Object.fromEntries(new FormData(event.currentTarget)));
       }}
     >
-      <input
+      <Field
         type="search"
         name="search"
         aria-label={`Buscar ${label}`}
         placeholder={`Buscar ${label}`}
         maxLength={100}
+        label={`Buscar ${label}`}
       />
-      <select name="status" aria-label={`Estado de ${label}`}>
+      <SelectField name="status" aria-label={`Estado de ${label}`} label={`Estado de ${label}`}>
         <option value="">Todos los estados</option>
         {Object.entries(statusLabels).map(([value, label]) => (
           <option key={value} value={value}>
             {label}
           </option>
         ))}
-      </select>
+      </SelectField>
       <Button type="submit" variant="secondary">
         Filtrar
       </Button>
-    </form>
+    </Form>
   );
 }
-
 export default function AdminLearning() {
   const [course, setCourse] = useState(null),
     [module, setModule] = useState(null);
   const [modulePage, setModulePage] = useState(1),
     [lessonPage, setLessonPage] = useState(1);
-  const [moduleFilters, setModuleFilters] = useState({ search: '', status: '' }),
-    [lessonFilters, setLessonFilters] = useState({ search: '', status: '' });
+  const [moduleFilters, setModuleFilters] = useState({
+      search: '',
+      status: '',
+    }),
+    [lessonFilters, setLessonFilters] = useState({
+      search: '',
+      status: '',
+    });
   const [moduleEdit, setModuleEdit] = useState(null),
     [lessonEdit, setLessonEdit] = useState(null),
     [preview, setPreview] = useState(null);
@@ -66,8 +84,14 @@ export default function AdminLearning() {
     setModule(null);
     setModulePage(1);
     setLessonPage(1);
-    setModuleFilters({ search: '', status: '' });
-    setLessonFilters({ search: '', status: '' });
+    setModuleFilters({
+      search: '',
+      status: '',
+    });
+    setLessonFilters({
+      search: '',
+      status: '',
+    });
     setError(null);
     setMessage('');
   }
@@ -89,8 +113,16 @@ export default function AdminLearning() {
     setMessage('');
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     const body = isLesson
-      ? { ...fields, id: lessonEdit.id || null, moduleId: lessonEdit.module_id || module.id }
-      : { ...fields, id: moduleEdit.id || null, courseId: moduleEdit.course_id || course.id };
+      ? {
+          ...fields,
+          id: lessonEdit.id || null,
+          moduleId: lessonEdit.module_id || module.id,
+        }
+      : {
+          ...fields,
+          id: moduleEdit.id || null,
+          courseId: moduleEdit.course_id || course.id,
+        };
     try {
       const result = await api(`/admin/learning/${isLesson ? 'lessons' : 'modules'}`, {
         method: 'POST',
@@ -104,7 +136,11 @@ export default function AdminLearning() {
       } else {
         setModuleEdit(null);
         modules.reload();
-        if (module?.id === body.id) setModule({ ...module, ...fields });
+        if (module?.id === body.id)
+          setModule({
+            ...module,
+            ...fields,
+          });
       }
     } catch (error) {
       setError(error);
@@ -142,7 +178,10 @@ export default function AdminLearning() {
                 type="button"
                 onClick={() => {
                   setError(null);
-                  setModuleEdit({ position: 1, status: 'draft' });
+                  setModuleEdit({
+                    position: 1,
+                    status: 'draft',
+                  });
                 }}
               >
                 <Plus size={17} /> Nuevo módulo
@@ -177,12 +216,15 @@ export default function AdminLearning() {
                       onClick={() => {
                         setModule(item);
                         setLessonPage(1);
-                        setLessonFilters({ search: '', status: '' });
+                        setLessonFilters({
+                          search: '',
+                          status: '',
+                        });
                       }}
                     >
                       Ver lecciones
                     </Button>
-                    <button
+                    <Button
                       type="button"
                       className="icon-button"
                       aria-label={`Editar módulo ${item.title}`}
@@ -192,7 +234,7 @@ export default function AdminLearning() {
                       }}
                     >
                       <Pencil size={18} />
-                    </button>
+                    </Button>
                   </div>
                 </article>
               ))}
@@ -216,7 +258,12 @@ export default function AdminLearning() {
                   type="button"
                   onClick={() => {
                     setError(null);
-                    setLessonEdit({ position: 1, status: 'draft', content: '', video_url: '' });
+                    setLessonEdit({
+                      position: 1,
+                      status: 'draft',
+                      content: '',
+                      video_url: '',
+                    });
                   }}
                 >
                   <Plus size={17} /> Nueva lección
@@ -249,15 +296,15 @@ export default function AdminLearning() {
                         </h3>
                       </div>
                       <div className="learning-actions">
-                        <button
+                        <Button
                           type="button"
                           className="icon-button"
                           aria-label={`Vista previa de ${lesson.title}`}
                           onClick={() => setPreview(lesson.id)}
                         >
                           <Eye size={18} />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           className="icon-button"
                           disabled={busy}
@@ -265,7 +312,7 @@ export default function AdminLearning() {
                           onClick={() => editLesson(lesson.id)}
                         >
                           <Pencil size={18} />
-                        </button>
+                        </Button>
                       </div>
                     </article>
                   ))}
@@ -303,7 +350,7 @@ export default function AdminLearning() {
           }}
         >
           {error && <Notice>{error.message}</Notice>}
-          <form className="stack-form" onSubmit={(event) => save(event, Boolean(lessonEdit))}>
+          <Form className="stack-form" onSubmit={(event) => save(event, Boolean(lessonEdit))}>
             <Field
               name="title"
               label="Título"
@@ -323,35 +370,31 @@ export default function AdminLearning() {
                 defaultValue={(lessonEdit || moduleEdit).position}
                 error={error?.fields?.position}
               />
-              <label className="field">
-                <span>Estado</span>
-                <select name="status" defaultValue={(lessonEdit || moduleEdit).status}>
-                  {Object.entries(statusLabels).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                name="status"
+                defaultValue={(lessonEdit || moduleEdit).status}
+                label="Estado"
+              >
+                {Object.entries(statusLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </SelectField>
             </div>
             {lessonEdit && (
               <>
-                <label className="field">
-                  <span>Contenido de la lección</span>
-                  <textarea
-                    name="content"
-                    rows={10}
-                    maxLength={10000}
-                    defaultValue={lessonEdit.content}
-                    aria-invalid={!!error?.fields?.content}
-                  />
-                  <small>
-                    Escribe la explicación, los ejemplos y la práctica. Hasta 10,000 caracteres.
-                  </small>
-                  {error?.fields?.content && (
-                    <small className="field-error">{error.fields.content}</small>
-                  )}
-                </label>
+                <Field
+                  name="content"
+                  rows={10}
+                  maxLength={10000}
+                  defaultValue={lessonEdit.content}
+                  aria-invalid={!!error?.fields?.content}
+                  label="Contenido de la lección"
+                  error={error?.fields?.content}
+                  hint="Escribe la explicación, los ejemplos y la práctica. Hasta 10,000 caracteres."
+                  multiline
+                />
                 <Field
                   name="videoUrl"
                   label="Video de YouTube o Vimeo (opcional)"
@@ -380,7 +423,7 @@ export default function AdminLearning() {
                 Cancelar
               </Button>
             </div>
-          </form>
+          </Form>
         </Modal>
       )}
       {preview && (

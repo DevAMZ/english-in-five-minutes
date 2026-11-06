@@ -3,12 +3,11 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight, BookOpen, LogOut, UserRound } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../../services/api';
-import { Button, Field, Notice, roleLabel } from '../../components/ui';
+import { Button, Field, Notice, roleLabel, Form, ActionLink } from '../../components/ui';
 import MyReservations from '../booking/MyReservations';
 import { MyPayments } from '../payments/Payments';
 import { GoogleAccount } from '../auth/GoogleAccess';
 import { MyCourses } from '../learning/Learning';
-
 export default function ProfilePage() {
   const { user, setUser, logout } = useAuth();
   const [busy, setBusy] = useState(false),
@@ -54,7 +53,7 @@ export default function ProfilePage() {
           <span className="pill">{roleLabel(user.role)}</span>
           {error && <Notice>{error.message}</Notice>}
           {message && <Notice success>{message}</Notice>}
-          <form className="stack-form" onSubmit={submit}>
+          <Form className="stack-form" onSubmit={submit}>
             <div className="form-row">
               <Field
                 label="Nombre"
@@ -87,7 +86,7 @@ export default function ProfilePage() {
             <Button loading={busy} type="submit">
               Guardar cambios
             </Button>
-          </form>
+          </Form>
         </div>
         <aside className="profile-next">
           <BookOpen size={36} />
@@ -97,10 +96,10 @@ export default function ProfilePage() {
             lograr después?
           </h2>
           <p>Explora el catálogo y encuentra un curso que conecte con tu siguiente objetivo.</p>
-          <Link to="/cursos" className="button button-primary">
+          <ActionLink to="/cursos" className="button button-primary">
             Encontrar mi curso
             <ArrowUpRight size={18} />
-          </Link>
+          </ActionLink>
           {user.role !== 'student' && (
             <Link to="/admin" className="text-link">
               Ir al panel administrativo <ArrowUpRight size={17} />

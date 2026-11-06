@@ -3,9 +3,16 @@ import { Link } from 'react-router-dom';
 import { CalendarCheck2 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useResource } from '../../hooks/useResource';
-import { Button, currency, Modal, Notice, Pagination, ResourceState } from '../../components/ui';
+import {
+  Button,
+  currency,
+  Modal,
+  Notice,
+  Pagination,
+  ResourceState,
+  ActionLink,
+} from '../../components/ui';
 import { HoldCountdown, ReservationStatus, scheduleDate } from './shared';
-
 export default function MyReservations() {
   const [page, setPage] = useState(1),
     [cancel, setCancel] = useState(null),
@@ -19,7 +26,10 @@ export default function MyReservations() {
     setError(null);
     setMessage('');
     try {
-      const result = await api(`/reservations/${cancel.id}/cancel`, { method: 'POST', body: {} });
+      const result = await api(`/reservations/${cancel.id}/cancel`, {
+        method: 'POST',
+        body: {},
+      });
       setMessage(result.message);
       setCancel(null);
       resource.reload();
@@ -77,9 +87,9 @@ export default function MyReservations() {
                     onExpired={resource.reload}
                   />
                   <span className="muted">Apartado temporal, pendiente de pago.</span>
-                  <Link className="button button-primary" to={`/checkout/${reservation.id}`}>
+                  <ActionLink className="button button-primary" to={`/checkout/${reservation.id}`}>
                     Completar inscripción
-                  </Link>
+                  </ActionLink>
                   <Button
                     variant="secondary"
                     onClick={() => {

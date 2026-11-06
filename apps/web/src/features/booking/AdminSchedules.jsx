@@ -3,13 +3,31 @@ import { Link } from 'react-router-dom';
 import { CalendarDays, ListChecks, Pencil, Plus } from 'lucide-react';
 import { api } from '../../services/api';
 import { useResource } from '../../hooks/useResource';
-import { Button, Field, Modal, Notice, Pagination, ResourceState } from '../../components/ui';
+import {
+  Button,
+  Field,
+  Modal,
+  Notice,
+  Pagination,
+  ResourceState,
+  SelectField,
+  Form,
+  TableCell,
+  TableRow,
+  TableHead,
+  TableBody,
+  Table,
+} from '../../components/ui';
 import CoursePicker from './CoursePicker';
 import { localInput, scheduleDate } from './shared';
-
 function ScheduleForm({ schedule, onClose, onSaved }) {
   const [selected, setSelected] = useState(
-    schedule ? { id: schedule.course_id, title: schedule.course_title } : null,
+    schedule
+      ? {
+          id: schedule.course_id,
+          title: schedule.course_title,
+        }
+      : null,
   );
   const [data, setData] = useState({
     startsAt: localInput(schedule?.starts_at),
@@ -21,12 +39,17 @@ function ScheduleForm({ schedule, onClose, onSaved }) {
     [error, setError] = useState(null);
   const committed = Number(schedule?.occupied || 0) > 0;
   const change = (event) =>
-    setData((value) => ({ ...value, [event.target.name]: event.target.value }));
+    setData((value) => ({
+      ...value,
+      [event.target.name]: event.target.value,
+    }));
   async function submit(event) {
     event.preventDefault();
     if (busy) return;
     if (!selected) {
-      setError({ message: 'Selecciona el curso para este horario.' });
+      setError({
+        message: 'Selecciona el curso para este horario.',
+      });
       return;
     }
     setBusy(true);
@@ -63,7 +86,7 @@ function ScheduleForm({ schedule, onClose, onSaved }) {
           curso y las fechas deben conservarse.
         </Notice>
       )}
-      <form className="stack-form" onSubmit={submit}>
+      <Form className="stack-form" onSubmit={submit}>
         <CoursePicker selected={selected} onSelect={setSelected} disabled={committed} />
         <Field
           label="Fecha y hora de inicio"
@@ -98,23 +121,24 @@ function ScheduleForm({ schedule, onClose, onSaved }) {
             onChange={change}
             error={error?.fields?.capacity}
           />
-          <label className="field">
-            <span>Estado del horario</span>
-            <select name="status" value={data.status} onChange={change}>
-              <option value="active">Activo</option>
-              <option value="inactive">Inactivo</option>
-            </select>
-          </label>
+          <SelectField
+            name="status"
+            value={data.status}
+            onChange={change}
+            label="Estado del horario"
+          >
+            <option value="active">Activo</option>
+            <option value="inactive">Inactivo</option>
+          </SelectField>
         </div>
         <p className="muted">
           Desactivar un horario impide nuevas reservas y conserva las existentes.
         </p>
         <Button loading={busy}>Guardar horario</Button>
-      </form>
+      </Form>
     </Modal>
   );
 }
-
 export default function AdminSchedules() {
   const [search, setSearch] = useState(''),
     [page, setPage] = useState(1),
@@ -138,7 +162,7 @@ export default function AdminSchedules() {
       </div>
       {message && <Notice success>{message}</Notice>}
       <section className="panel">
-        <form
+        <Form
           className="admin-search"
           onSubmit={(event) => {
             event.preventDefault();
@@ -146,18 +170,19 @@ export default function AdminSchedules() {
             setPage(1);
           }}
         >
-          <input
+          <Field
             name="search"
             type="search"
             maxLength={100}
             placeholder="Buscar por curso…"
             aria-label="Buscar horarios por curso"
+            label="Buscar horarios por curso"
           />
           <Button variant="secondary">Buscar</Button>
           <Button type="button" variant="secondary" onClick={resource.reload}>
             Actualizar cupos
           </Button>
-        </form>
+        </Form>
         <p className="muted">
           Hora de Ciudad de México. Los apartados vencidos ya no ocupan lugares.
         </p>
@@ -173,49 +198,50 @@ export default function AdminSchedules() {
         )}
         {resource.data?.data.length > 0 && (
           <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Curso</th>
-                  <th>Inicio y fin</th>
-                  <th>Cupo</th>
-                  <th>Estado</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Curso</TableCell>
+                  <TableCell>Inicio y fin</TableCell>
+                  <TableCell>Cupo</TableCell>
+                  <TableCell>Estado</TableCell>
+                  <TableCell>Acciones</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {resource.data.data.map((schedule) => (
-                  <tr key={schedule.id}>
-                    <td>
+                  <TableRow key={schedule.id}>
+                    <TableCell>
                       <strong>{schedule.course_title || 'Curso sin título'}</strong>
                       <small>Horario #{schedule.id}</small>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <strong>{scheduleDate(schedule.starts_at)}</strong>
                       <small>Hasta {scheduleDate(schedule.ends_at)}</small>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <strong>
                         {schedule.available} disponibles de {schedule.capacity}
                       </strong>
                       <small>{schedule.occupied} comprometidos</small>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <span
                         className={`status status-${schedule.status === 'active' ? 'published' : 'inactive'}`}
                       >
                         {schedule.status === 'active' ? 'Activo' : 'Inactivo'}
                       </span>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <div className="table-actions">
-                        <button
+                        <Button
                           className="icon-button"
                           aria-label={`Editar horario ${schedule.id}`}
                           onClick={() => setEditing(schedule)}
+                          type="button"
                         >
                           <Pencil size={18} />
-                        </button>
+                        </Button>
                         <Link
                           to={`/admin/reservas?horario=${schedule.id}`}
                           className="icon-button"
@@ -224,11 +250,11 @@ export default function AdminSchedules() {
                           <ListChecks size={18} />
                         </Link>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
         {resource.data && resource.data.total > 0 && (

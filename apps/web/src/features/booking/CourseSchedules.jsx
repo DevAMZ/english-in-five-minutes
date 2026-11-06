@@ -4,9 +4,8 @@ import { CalendarDays, Clock3, Users } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../services/api';
-import { Button, Notice, Pagination, ResourceState } from '../../components/ui';
+import { Button, Notice, Pagination, ResourceState, ActionLink } from '../../components/ui';
 import { scheduleDate } from './shared';
-
 export default function CourseSchedules({ slug }) {
   const { user } = useAuth();
   const [page, setPage] = useState(1),
@@ -22,7 +21,12 @@ export default function CourseSchedules({ slug }) {
     setError(null);
     setMessage('');
     try {
-      const result = await api('/reservations', { method: 'POST', body: { scheduleId } });
+      const result = await api('/reservations', {
+        method: 'POST',
+        body: {
+          scheduleId,
+        },
+      });
       setMessage(result.message);
       resource.reload();
     } catch (error) {
@@ -89,13 +93,15 @@ export default function CourseSchedules({ slug }) {
                 Apartar mi lugar
               </Button>
             ) : (
-              <Link
+              <ActionLink
                 to="/login"
-                state={{ from: `/cursos/${slug}` }}
+                state={{
+                  from: `/cursos/${slug}`,
+                }}
                 className="button button-primary"
               >
                 Inicia sesión para reservar
-              </Link>
+              </ActionLink>
             )}
           </article>
         ))}

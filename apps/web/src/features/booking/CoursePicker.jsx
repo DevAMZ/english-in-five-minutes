@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useResource } from '../../hooks/useResource';
-import { Button, Pagination, ResourceState } from '../../components/ui';
-
+import { Button, Pagination, ResourceState, Field } from '../../components/ui';
 export default function CoursePicker({
   selected,
   onSelect,
@@ -24,16 +23,16 @@ export default function CoursePicker({
         <div className="selected-course">
           <strong>{selected.title || 'Curso sin título'}</strong>
           {!disabled && (
-            <button type="button" className="text-link" onClick={() => setOpen(!open)}>
+            <Button type="button" className="text-link" onClick={() => setOpen(!open)}>
               {open ? 'Cerrar búsqueda' : 'Cambiar'}
-            </button>
+            </Button>
           )}
         </div>
       )}
       {open && !disabled && (
         <div className="course-picker-search">
           <div className="admin-search">
-            <input
+            <Field
               type="search"
               aria-label={searchLabel}
               placeholder="Busca el curso por su título"
@@ -47,6 +46,7 @@ export default function CoursePicker({
                   setPage(1);
                 }
               }}
+              label={searchLabel}
             />
             <Button
               type="button"
@@ -66,7 +66,7 @@ export default function CoursePicker({
           />
           <div className="course-picker-options">
             {resource.data?.data.map((course) => (
-              <button
+              <Button
                 type="button"
                 key={course.id}
                 onClick={() => {
@@ -83,7 +83,7 @@ export default function CoursePicker({
                       ? 'Borrador'
                       : 'Inactivo'}
                 </small>
-              </button>
+              </Button>
             ))}
           </div>
           {resource.data && resource.data.total > resource.data.limit && (

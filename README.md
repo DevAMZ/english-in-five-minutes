@@ -2,6 +2,8 @@
 
 Plataforma personal de cursos de inglés con React JSX, Node.js, Moleculer y MySQL. Incluye autenticación, administración, catálogo, horarios, reservas, checkout personalizado de Openpay en sandbox, aula de lecciones y progreso persistente.
 
+La interfaz utiliza Material UI, calendarios en español y validación de formularios con Zod. Consulta [la guía del diseño y sus pruebas locales](docs/DISENO_MUI.md).
+
 ## Requisitos
 
 - Node.js 22.12 o posterior.

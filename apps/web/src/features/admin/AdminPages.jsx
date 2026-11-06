@@ -24,10 +24,21 @@ import {
   Pagination,
   ResourceState,
   roleLabel,
+  ActionLink,
+  TableCell,
+  TableRow,
+  TableHead,
+  TableBody,
+  Table,
+  Form,
+  SelectField,
 } from '../../components/ui';
-
 const statusLabel = (status) =>
-  ({ draft: 'Borrador', published: 'Publicado', inactive: 'Inactivo' })[status];
+  ({
+    draft: 'Borrador',
+    published: 'Publicado',
+    inactive: 'Inactivo',
+  })[status];
 const slugify = (title) =>
   title
     .normalize('NFD')
@@ -48,10 +59,10 @@ export function DashboardPage() {
           <h1>Vamos por más, {user.first_name}.</h1>
           <p>Aquí comienza el siguiente capítulo de tu academia.</p>
         </div>
-        <Link to="/admin/cursos" className="button button-primary">
+        <ActionLink to="/admin/cursos" className="button button-primary">
           <Plus size={18} />
           Gestionar cursos
-        </Link>
+        </ActionLink>
       </div>
       <ResourceState {...resource} retry={resource.reload} />
       {resource.data && (
@@ -122,33 +133,33 @@ export function DashboardPage() {
         />
         {courses.data?.data.length > 0 && (
           <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Curso</th>
-                  <th>Nivel</th>
-                  <th>Precio</th>
-                  <th>Estado</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Curso</TableCell>
+                  <TableCell>Nivel</TableCell>
+                  <TableCell>Precio</TableCell>
+                  <TableCell>Estado</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {courses.data.data.map((course) => (
-                  <tr key={course.id}>
-                    <td>
+                  <TableRow key={course.id}>
+                    <TableCell>
                       <strong>{course.title || 'Sin título'}</strong>
                       <small>{course.summary}</small>
-                    </td>
-                    <td>{levelLabel(course.level)}</td>
-                    <td>{course.price ? currency(course.price) : 'Pendiente'}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{levelLabel(course.level)}</TableCell>
+                    <TableCell>{course.price ? currency(course.price) : 'Pendiente'}</TableCell>
+                    <TableCell>
                       <span className={`status status-${course.status}`}>
                         {statusLabel(course.status)}
                       </span>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </section>
@@ -157,22 +168,23 @@ export function DashboardPage() {
 }
 function SearchForm({ onSearch }) {
   return (
-    <form
+    <Form
       className="admin-search"
       onSubmit={(event) => {
         event.preventDefault();
         onSearch(new FormData(event.currentTarget).get('search'));
       }}
     >
-      <input
+      <Field
         name="search"
         type="search"
         maxLength={100}
         placeholder="Buscar…"
         aria-label="Buscar registros"
+        label="Buscar registros"
       />
       <Button variant="secondary">Buscar</Button>
-    </form>
+    </Form>
   );
 }
 function CourseForm({ course, onSaved, onClose }) {
@@ -205,7 +217,7 @@ function CourseForm({ course, onSaved, onClose }) {
   return (
     <Modal title={course ? 'Editar curso' : 'Crear curso'} onClose={onClose}>
       {error && <Notice>{error.message}</Notice>}
-      <form className="stack-form" onSubmit={submit}>
+      <Form className="stack-form" onSubmit={submit}>
         <Field
           label="Título"
           name="title"
@@ -237,18 +249,15 @@ function CourseForm({ course, onSaved, onClose }) {
           defaultValue={course?.summary || ''}
           error={error?.fields?.summary}
         />
-        <label className="field">
-          <span>Descripción completa</span>
-          <textarea
-            name="description"
-            rows={5}
-            maxLength={20000}
-            defaultValue={course?.description || ''}
-          />
-          {error?.fields?.description && (
-            <small className="field-error">{error.fields.description}</small>
-          )}
-        </label>
+        <Field
+          name="description"
+          rows={5}
+          maxLength={20000}
+          defaultValue={course?.description || ''}
+          label="Descripción completa"
+          error={error?.fields?.description}
+          multiline
+        />
         <div className="form-row">
           <Field
             label="Precio en MXN"
@@ -260,26 +269,24 @@ function CourseForm({ course, onSaved, onClose }) {
             defaultValue={course?.price || ''}
             error={error?.fields?.price}
           />
-          <label className="field">
-            <span>Nivel</span>
-            <select name="level" defaultValue={course?.level || 'beginner'}>
-              <option value="beginner">Principiante</option>
-              <option value="intermediate">Intermedio</option>
-              <option value="advanced">Avanzado</option>
-            </select>
-          </label>
+          <SelectField name="level" defaultValue={course?.level || 'beginner'} label="Nivel">
+            <option value="beginner">Principiante</option>
+            <option value="intermediate">Intermedio</option>
+            <option value="advanced">Avanzado</option>
+          </SelectField>
         </div>
-        <label className="field">
-          <span>Estado</span>
-          <select name="status" defaultValue={course?.status || 'draft'}>
-            <option value="draft">Borrador</option>
-            <option value="published">Publicado</option>
-            <option value="inactive">Inactivo</option>
-          </select>
-          <small>Para publicar, completa el título, las descripciones y el precio.</small>
-        </label>
+        <SelectField
+          name="status"
+          defaultValue={course?.status || 'draft'}
+          label="Estado"
+          hint="Para publicar, completa el título, las descripciones y el precio."
+        >
+          <option value="draft">Borrador</option>
+          <option value="published">Publicado</option>
+          <option value="inactive">Inactivo</option>
+        </SelectField>
         <Button loading={busy}>Guardar curso</Button>
-      </form>
+      </Form>
     </Modal>
   );
 }
@@ -315,43 +322,44 @@ export function AdminCoursesPage() {
         />
         {resource.data?.data.length > 0 && (
           <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Curso</th>
-                  <th>Nivel</th>
-                  <th>Precio</th>
-                  <th>Estado</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Curso</TableCell>
+                  <TableCell>Nivel</TableCell>
+                  <TableCell>Precio</TableCell>
+                  <TableCell>Estado</TableCell>
+                  <TableCell>Acciones</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {resource.data.data.map((course) => (
-                  <tr key={course.id}>
-                    <td>
+                  <TableRow key={course.id}>
+                    <TableCell>
                       <strong>{course.title || 'Sin título'}</strong>
                       <small>{course.summary}</small>
-                    </td>
-                    <td>{levelLabel(course.level)}</td>
-                    <td>{course.price ? currency(course.price) : 'Pendiente'}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{levelLabel(course.level)}</TableCell>
+                    <TableCell>{course.price ? currency(course.price) : 'Pendiente'}</TableCell>
+                    <TableCell>
                       <span className={`status status-${course.status}`}>
                         {statusLabel(course.status)}
                       </span>
-                    </td>
-                    <td>
-                      <button
+                    </TableCell>
+                    <TableCell>
+                      <Button
                         className="icon-button"
                         aria-label={`Editar ${course.title}`}
                         onClick={() => setEditing(course)}
+                        type="button"
                       >
                         <Pencil size={18} />
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
         {resource.data && <Pagination {...resource.data} onPage={setPage} />}
@@ -380,7 +388,10 @@ function AccessForm({ user, onClose, onSaved }) {
     try {
       const result = await api(`/admin/users/${user.id}/access`, {
         method: 'PATCH',
-        body: { role: fields.role, active: fields.active === 'true' },
+        body: {
+          role: fields.role,
+          active: fields.active === 'true',
+        },
       });
       onSaved(result.message);
     } catch (error) {
@@ -395,27 +406,21 @@ function AccessForm({ user, onClose, onSaved }) {
         {user.first_name} {user.last_name} · {user.email}
       </p>
       {error && <Notice>{error.message}</Notice>}
-      <form className="stack-form" onSubmit={submit}>
-        <label className="field">
-          <span>Rol</span>
-          <select name="role" defaultValue={user.role}>
-            <option value="student">Alumno</option>
-            <option value="admin">Administrador</option>
-            <option value="superadmin">Superadministrador</option>
-          </select>
-        </label>
-        <label className="field">
-          <span>Estado de la cuenta</span>
-          <select name="active" defaultValue={String(!!user.active)}>
-            <option value="true">Activa</option>
-            <option value="false">Inactiva</option>
-          </select>
-        </label>
+      <Form className="stack-form" onSubmit={submit}>
+        <SelectField name="role" defaultValue={user.role} label="Rol">
+          <option value="student">Alumno</option>
+          <option value="admin">Administrador</option>
+          <option value="superadmin">Superadministrador</option>
+        </SelectField>
+        <SelectField name="active" defaultValue={String(!!user.active)} label="Estado de la cuenta">
+          <option value="true">Activa</option>
+          <option value="false">Inactiva</option>
+        </SelectField>
         <p className="muted">
           Al guardar, se cerrarán las sesiones de esta cuenta para aplicar los permisos.
         </p>
         <Button loading={busy}>Guardar acceso</Button>
-      </form>
+      </Form>
     </Modal>
   );
 }
@@ -449,47 +454,48 @@ export function AdminUsersPage() {
         />
         {resource.data?.data.length > 0 && (
           <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Nombre</th>
-                  <th>Rol</th>
-                  <th>Estado</th>
-                  <th>Fecha de registro</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Nombre</TableCell>
+                  <TableCell>Rol</TableCell>
+                  <TableCell>Estado</TableCell>
+                  <TableCell>Fecha de registro</TableCell>
+                  <TableCell>Acciones</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {resource.data.data.map((user) => (
-                  <tr key={user.id}>
-                    <td>
+                  <TableRow key={user.id}>
+                    <TableCell>
                       <strong>
                         {user.first_name} {user.last_name}
                       </strong>
                       <small>{user.email}</small>
-                    </td>
-                    <td>{roleLabel(user.role)}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{roleLabel(user.role)}</TableCell>
+                    <TableCell>
                       <span
                         className={`status ${user.active ? 'status-published' : 'status-inactive'}`}
                       >
                         {user.active ? 'Activa' : 'Inactiva'}
                       </span>
-                    </td>
-                    <td>{dateLabel(user.created_at)}</td>
-                    <td>
-                      <button
+                    </TableCell>
+                    <TableCell>{dateLabel(user.created_at)}</TableCell>
+                    <TableCell>
+                      <Button
                         className="icon-button"
                         aria-label={`Administrar acceso de ${user.first_name}`}
                         onClick={() => setEditing(user)}
+                        type="button"
                       >
                         <ShieldCheck size={19} />
-                      </button>
-                    </td>
-                  </tr>
+                      </Button>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
         {resource.data && <Pagination {...resource.data} onPage={setPage} />}
@@ -536,29 +542,29 @@ export function AuditPage() {
         />
         {resource.data?.data.length > 0 && (
           <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Operación</th>
-                  <th>Realizada por</th>
-                  <th>Referencia</th>
-                  <th>Fecha</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Operación</TableCell>
+                  <TableCell>Realizada por</TableCell>
+                  <TableCell>Referencia</TableCell>
+                  <TableCell>Fecha</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {resource.data.data.map((row) => (
-                  <tr key={row.id}>
-                    <td>
+                  <TableRow key={row.id}>
+                    <TableCell>
                       <strong>{actions[row.action] || 'Operación administrativa'}</strong>
                       {row.detail?.title && <small>{row.detail.title}</small>}
-                    </td>
-                    <td>{row.actor || 'Sistema'}</td>
-                    <td>#{row.entity_id}</td>
-                    <td>{dateLabel(row.created_at)}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell>{row.actor || 'Sistema'}</TableCell>
+                    <TableCell>#{row.entity_id}</TableCell>
+                    <TableCell>{dateLabel(row.created_at)}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
         {resource.data && <Pagination {...resource.data} onPage={setPage} />}

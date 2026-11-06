@@ -1,7 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { CheckCircle2, CreditCard, Printer, RefreshCw } from 'lucide-react';
-import { Button, currency, Notice, Pagination, ResourceState } from '../../components/ui';
+import {
+  Button,
+  currency,
+  Notice,
+  Pagination,
+  ResourceState,
+  ActionLink,
+  Field,
+  SelectField,
+  Form,
+  TableCell,
+  TableRow,
+  TableHead,
+  TableBody,
+  Table,
+} from '../../components/ui';
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../services/api';
 import { scheduleDate } from '../booking/shared';
@@ -9,7 +24,6 @@ import { useAuth } from '../auth/AuthContext';
 import ReviewResolution from './ReviewResolution';
 import PaymentInstructions, { paymentMethodLabel } from './PaymentInstructions';
 import PaymentBrands from './PaymentBrands';
-
 export const paymentLabel = (status) =>
   ({
     processing: 'En verificación',
@@ -28,7 +42,6 @@ export function PaymentStatus({ status }) {
     </span>
   );
 }
-
 export function PaymentPage({ receipt = false }) {
   const { orderId } = useParams(),
     { user } = useAuth();
@@ -45,7 +58,12 @@ export function PaymentPage({ receipt = false }) {
     setBusy(true);
     setError(null);
     try {
-      setResult(await api(`/payments/${orderId}/refresh`, { method: 'POST', body: {} }));
+      setResult(
+        await api(`/payments/${orderId}/refresh`, {
+          method: 'POST',
+          body: {},
+        }),
+      );
     } catch (error) {
       setError(error);
     } finally {
@@ -191,14 +209,17 @@ export function PaymentPage({ receipt = false }) {
               </>
             )}
             {payment.status === 'failed' && (
-              <Link className="button button-primary" to={`/checkout/${payment.reservation_id}`}>
+              <ActionLink
+                className="button button-primary"
+                to={`/checkout/${payment.reservation_id}`}
+              >
                 Volver al checkout
-              </Link>
+              </ActionLink>
             )}
             {canPrint && !receipt && (
-              <Link className="button button-secondary" to={`/pagos/${orderId}/comprobante`}>
+              <ActionLink className="button button-secondary" to={`/pagos/${orderId}/comprobante`}>
                 <Printer size={18} /> Ver comprobante
-              </Link>
+              </ActionLink>
             )}
             <Link
               className="text-link"
@@ -219,7 +240,6 @@ export function PaymentPage({ receipt = false }) {
     </section>
   );
 }
-
 export function MyPayments() {
   const [page, setPage] = useState(1);
   const resource = useResource(`/payments?page=${page}&limit=10`);
@@ -253,9 +273,9 @@ export function MyPayments() {
               </p>
               <small>{scheduleDate(payment.created_at)}</small>
             </div>
-            <Link className="button button-secondary" to={`/pagos/${payment.order_id}`}>
+            <ActionLink className="button button-secondary" to={`/pagos/${payment.order_id}`}>
               Ver detalle
-            </Link>
+            </ActionLink>
           </article>
         ))}
       </div>
@@ -263,7 +283,6 @@ export function MyPayments() {
     </section>
   );
 }
-
 export function AdminPayments() {
   const [page, setPage] = useState(1),
     [search, setSearch] = useState(''),
@@ -294,7 +313,7 @@ export function AdminPayments() {
         </Button>
       </div>
       <section className="panel">
-        <form
+        <Form
           className="admin-search booking-filters"
           onSubmit={(event) => {
             event.preventDefault();
@@ -304,23 +323,24 @@ export function AdminPayments() {
             setPage(1);
           }}
         >
-          <input
+          <Field
             name="search"
             type="search"
             maxLength={100}
             aria-label="Buscar pagos"
             placeholder="Alumno, correo, curso o referencia…"
+            label="Buscar pagos"
           />
-          <select name="status" aria-label="Estado del pago">
+          <SelectField name="status" aria-label="Estado del pago" label="Estado del pago">
             <option value="">Todos los estados</option>
             {['processing', 'pending', 'paid', 'failed', 'review', 'refunded'].map((value) => (
               <option key={value} value={value}>
                 {paymentLabel(value)}
               </option>
             ))}
-          </select>
+          </SelectField>
           <Button variant="secondary">Filtrar</Button>
-        </form>
+        </Form>
         <p className="muted">
           Abre el detalle de un pago en proceso y usa «Consultar estado» para conciliar con Openpay.
           Los casos en revisión conservan el cargo para su seguimiento.
@@ -334,31 +354,31 @@ export function AdminPayments() {
         )}
         {resource.data?.data.length > 0 && (
           <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Alumno</th>
-                  <th>Curso y reserva</th>
-                  <th>Importe</th>
-                  <th>Estado</th>
-                  <th>Detalle</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Alumno</TableCell>
+                  <TableCell>Curso y reserva</TableCell>
+                  <TableCell>Importe</TableCell>
+                  <TableCell>Estado</TableCell>
+                  <TableCell>Detalle</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {resource.data.data.map((payment) => (
-                  <tr key={payment.id}>
-                    <td>
+                  <TableRow key={payment.id}>
+                    <TableCell>
                       <strong>{payment.student_name}</strong>
                       <small>{payment.email}</small>
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <strong>{payment.course_title_snapshot}</strong>
                       <small>
                         Reserva #{payment.reservation_id} · Horario #{payment.schedule_id}
                       </small>
-                    </td>
-                    <td>{currency(payment.amount)}</td>
-                    <td>
+                    </TableCell>
+                    <TableCell>{currency(payment.amount)}</TableCell>
+                    <TableCell>
                       <PaymentStatus status={payment.status} />
                       {payment.reason && (
                         <small>
@@ -374,16 +394,16 @@ export function AdminPayments() {
                           }[payment.reason] || 'Consulta el detalle'}
                         </small>
                       )}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <Link className="inline-link" to={`/pagos/${payment.order_id}`}>
                         Ver pago
                       </Link>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
         {resource.data?.total > 0 && <Pagination {...resource.data} onPage={setPage} />}
