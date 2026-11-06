@@ -176,6 +176,8 @@ export function Field({ label, name, error, hint, type = 'text', className = '',
       helperText={message || hint}
       autoComplete={autoComplete}
       slotProps={{
+        // Formatters and autofill may update the native value before MUI detects it.
+        inputLabel: { shrink: true },
         htmlInput: {
           minLength,
           maxLength,

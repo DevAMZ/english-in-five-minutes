@@ -209,7 +209,7 @@ button:focus-visible {
   color: var(--cyan-3);
 }
 .site-footer {
-  background: #f4fbfd;
+  background: var(--ink-deep);
 }
 .auth-aside {
   background: radial-gradient(ellipse at 15% 15%, #15546a, transparent 75%), var(--ink-deep);

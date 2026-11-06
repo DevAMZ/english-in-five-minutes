@@ -1,5 +1,15 @@
 # Verificación del proyecto
 
+## Revisión visual del checkout MUI en local — 6 de noviembre de 2026
+
+Comprobados en navegador con MySQL temporal: tarjeta, Paynet y SPEI visibles y Alipay oculto; errores de obligatoriedad y formato junto a los campos sin validación nativa; tarjeta en grupos de cuatro y límites de 16 dígitos o 15 para American Express; CVV de tres o cuatro dígitos según la marca. American Express con tres dígitos se rechazó y con cuatro superó esa comprobación. Crédito mostró 3, 6, 9 y 12 MSI; débito mostró una sola exhibición. La tokenización utilizó Openpay sandbox y el cargo se simuló en el adaptador local: la inscripción se confirmó a tres MSI mediante los procedimientos existentes.
+
+Paynet y SPEI generaron instrucciones simuladas, conservaron sus referencias al recargar y permanecieron pendientes sin confirmar la inscripción. El código de barras real de Paynet no se validó en este recorrido: la referencia y su URL eran ficticias. No se crearon cargos externos ni se hicieron depósitos o transferencias.
+
+Se corrigieron dos detalles visuales: las etiquetas de los campos permanecen flotantes para evitar superponerse a valores formateados o autocompletados, y el pie de página vuelve a tener fondo oscuro con texto claro. Revisión móvil a 390 px sin desplazamiento horizontal. Pasaron las 13 pruebas de interfaz, la compilación y el formato. Evidencias privadas en `.local/verification/checkout-mui-browser.json`, `checkout-mui-review-tests.log`, `checkout-mui-review-build.log` y `.local/previews/checkout-mui-*.png`.
+
+Sin cambios en el API, sus validaciones, procedimientos o migraciones. No se contactó Netlify ni se publicaron cambios. Las cuentas y bases temporales se eliminaron al terminar.
+
 ## Paleta cian, Material UI y errores de formulario — 6 de noviembre de 2026
 
 Tema con los cinco colores del PDF, superficies claras y texto oscuro. Migrados los controles de los formularios a MUI, los calendarios a MUI X Community con Luxon y español, y el progreso a `LinearProgress`. Los formularios usan `noValidate` y Zod para mostrar errores accesibles sin burbujas nativas; conservan las restricciones existentes y la validación del servidor. Se mantienen el envío por `FormData`, el formato del número de tarjeta y el CVV de tres o cuatro dígitos. Pantallas y calendario con carga bajo demanda.
