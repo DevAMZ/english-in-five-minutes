@@ -9,3 +9,5 @@ coverage/
 *.log
 .DS_Store
 Thumbs.db
+/output/pdf/
+/tmp/pdfs/

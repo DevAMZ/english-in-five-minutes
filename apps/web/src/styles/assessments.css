@@ -1,0 +1,70 @@
+.assessment-section {
+  margin-block: 1.5rem;
+}
+.assessment-editor,
+.assessment-stack {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+.assessment-editor {
+  margin-block: 1.5rem;
+}
+.assessment-stack > h2,
+.assessment-stack > h3,
+.assessment-stack > p {
+  margin: 0;
+}
+.assessment-option-editor,
+.assessment-history-row,
+.assessment-actions {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+}
+.assessment-option-editor > .field {
+  flex: 1;
+  min-width: 0;
+}
+.assessment-option-editor > .button {
+  flex-shrink: 0;
+}
+.assessment-feedback {
+  border-top: 1px solid var(--border, #d3e5eb);
+  padding-top: 1rem;
+}
+.assessment-stack .MuiFormControlLabel-root {
+  align-items: flex-start;
+  margin-block: 0.25rem;
+}
+.assessment-stack .MuiFormControlLabel-label {
+  padding-top: 0.6rem;
+  overflow-wrap: anywhere;
+}
+.assessment-stack .MuiFormLabel-root,
+.assessment-feedback,
+.assessment-history-row {
+  overflow-wrap: anywhere;
+}
+.assessment-history-row {
+  border-bottom: 1px solid var(--border, #d3e5eb);
+  padding-bottom: 1rem;
+}
+@media (max-width: 600px) {
+  .assessment-option-editor,
+  .assessment-history-row,
+  .assessment-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .assessment-stack .section-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+  .assessment-stack .button {
+    white-space: normal;
+  }
+}

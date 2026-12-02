@@ -15,6 +15,45 @@ const escape = (value) =>
 export default {
   name: 'mailer',
   actions: {
+    documentPdf: {
+      visibility: 'protected',
+      async handler(ctx) {
+        const { email, filename, content, kind, deliveryId } = ctx.params;
+        if (
+          !['certificate', 'receipt'].includes(kind) ||
+          !Number.isInteger(deliveryId) ||
+          deliveryId < 1 ||
+          !Buffer.isBuffer(content) ||
+          content.length > 2 * 1024 * 1024 ||
+          content.subarray(0, 5).toString() !== '%PDF-' ||
+          !/^[a-z0-9_-]+\.pdf$/.test(filename)
+        )
+          throw new TypeError('El adjunto del documento no es válido.');
+        const label = kind === 'certificate' ? 'constancia de finalización' : 'comprobante de pago';
+        const message = {
+          from: this.mail.from,
+          to: email,
+          subject: `Tu ${label} · ${config.appName}`,
+          text: `Hola.\n\nAdjuntamos tu ${label} de ${config.appName}.\nPuedes consultar tus documentos desde tu cuenta.\n\n${config.appUrl}/mi-cuenta`,
+          html: `<!doctype html><html lang="es"><head><meta charset="UTF-8"><title>Tu documento</title></head><body style="font-family:Arial,sans-serif;color:#123747;background:#f4fbfd;padding:24px"><main style="max-width:560px;margin:auto;background:#fff;padding:32px;border-radius:16px"><p>${escape(config.appName)}</p><h1>Tu ${label}</h1><p>El PDF está adjunto a este correo.</p><p><a href="${escape(config.appUrl)}/mi-cuenta">Visitar mi cuenta</a></p><p>Un pequeño paso, cada día.</p></main></body></html>`,
+          attachments: [{ filename, content, contentType: 'application/pdf' }],
+        };
+        assertMailReady(this.mail, { production: config.production });
+        if (this.mail.transport === 'resend')
+          return this.resend.send(message, `document/${deliveryId}`);
+        if (this.mail.transport === 'smtp') return sendSmtpMessage(this.transport, message);
+        if (config.production)
+          throw new Error('El buzón de archivos solo está disponible en desarrollo.');
+        await mkdir(config.mailDirectory, { recursive: true });
+        const result = await this.transport.sendMail(message);
+        await writeFile(
+          path.join(config.mailDirectory, `${Date.now()}-document-${deliveryId}.eml`),
+          result.message,
+          { mode: 0o600 },
+        );
+        return { saved: true };
+      },
+    },
     passwordReset: {
       visibility: 'protected',
       async handler(ctx) {

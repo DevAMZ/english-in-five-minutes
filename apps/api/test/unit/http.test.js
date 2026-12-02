@@ -18,6 +18,7 @@ test('El gateway no publica el servicio de base de datos ni acciones internas', 
     '/db/procedure',
     '/db.procedure',
     '/mailer/passwordReset',
+    '/mailer/documentPdf',
     '/$node/services',
   ]) {
     const response = await fetch(`${base}${path}`);

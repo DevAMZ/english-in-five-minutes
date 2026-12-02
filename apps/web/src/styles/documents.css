@@ -1,0 +1,51 @@
+.document-page {
+  max-width: 960px;
+}
+.document-facts {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+}
+.document-facts > div {
+  display: grid;
+  gap: 0.3rem;
+}
+.document-facts dt {
+  color: var(--muted, #526c79);
+  font-size: 0.85rem;
+}
+.document-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.document-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.document-actions {
+  display: grid;
+  gap: 1rem;
+}
+.document-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.document-folio,
+.document-page h2,
+.document-card-grid h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  .document-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .document-buttons {
+    flex-direction: column;
+  }
+  .document-buttons .button {
+    width: 100%;
+    white-space: normal;
+  }
+}

@@ -26,6 +26,8 @@
     "test:integration:local": "node scripts/payments-local-test.mjs --all"
   },
   "dependencies": {
+    "@fontsource/noto-emoji": "5.3.2",
+    "@fontsource/noto-sans": "5.3.0",
     "bcrypt": "^6.0.0",
     "cookie": "^1.0.2",
     "dotenv": "^16.6.1",
@@ -36,6 +38,8 @@
     "moleculer-web": "^0.11.0",
     "mysql2": "^3.24.6",
     "nodemailer": "^10.3.1",
+    "pdfkit": "0.20.2",
+    "qrcode": "1.5.4",
     "zod": "^4.6.7"
   }
 }

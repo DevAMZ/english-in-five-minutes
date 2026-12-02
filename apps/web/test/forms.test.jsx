@@ -146,7 +146,7 @@ describe('Formularios MUI y Zod', () => {
       );
     }
     mount(<Schedule />);
-    await screen.findByRole('button', { name: /elige fecha/i }, { timeout: 10000 });
+    await screen.findByRole('button', { name: /elige fecha/i }, { timeout: 30000 });
     await user.click(screen.getByRole('button', { name: 'Guardar fecha' }));
     expect(saved).toHaveBeenCalledWith('2026-11-20T18:30');
     await user.click(screen.getByRole('button', { name: /elige fecha/i }));

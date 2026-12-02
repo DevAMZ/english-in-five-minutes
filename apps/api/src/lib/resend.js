@@ -36,6 +36,14 @@ export function createResendClient(settings, { fetcher = fetch, wait = delay } =
         subject: message.subject,
         html: message.html,
         text: message.text,
+        ...(message.attachments?.length
+          ? {
+              attachments: message.attachments.map((attachment) => ({
+                filename: attachment.filename,
+                content: attachment.content.toString('base64'),
+              })),
+            }
+          : {}),
       });
       for (let attempt = 0; attempt < 3; attempt++) {
         let error,

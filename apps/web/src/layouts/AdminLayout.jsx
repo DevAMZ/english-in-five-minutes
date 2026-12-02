@@ -30,6 +30,8 @@ export default function AdminLayout() {
       '/admin': 'Vista general',
       '/admin/cursos': 'Cursos',
       '/admin/contenido': 'Contenido de cursos',
+      '/admin/evaluaciones': 'Evaluaciones',
+      '/admin/constancias': 'Constancias',
       '/admin/usuarios': 'Usuarios',
       '/admin/bitacora': 'Bitácora',
       '/admin/horarios': 'Horarios y cupos',
@@ -68,6 +70,14 @@ export default function AdminLayout() {
         <NavLink to="/admin/contenido">
           <BookOpen size={20} />
           Contenido de cursos
+        </NavLink>
+        <NavLink to="/admin/evaluaciones">
+          <BookOpen size={20} />
+          Evaluaciones
+        </NavLink>
+        <NavLink to="/admin/constancias">
+          <BookOpen size={20} />
+          Constancias
         </NavLink>
         <NavLink to="/admin/reservas">
           <CalendarCheck2 size={20} />

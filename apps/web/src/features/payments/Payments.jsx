@@ -24,6 +24,7 @@ import { useAuth } from '../auth/AuthContext';
 import ReviewResolution from './ReviewResolution';
 import PaymentInstructions, { paymentMethodLabel } from './PaymentInstructions';
 import PaymentBrands from './PaymentBrands';
+import { PdfActions } from '../documents/Documents';
 export const paymentLabel = (status) =>
   ({
     processing: 'En verificación',
@@ -104,9 +105,12 @@ export function PaymentPage({ receipt = false }) {
           <p>Sandbox · Operación de prueba.</p>
         </div>
         {receipt && canPrint && (
-          <Button className="no-print" variant="secondary" onClick={() => window.print()}>
-            <Printer size={18} /> Imprimir comprobante
-          </Button>
+          <PdfActions
+            pdfPath={`/payments/${orderId}/receipt/pdf`}
+            emailPath={`/payments/${orderId}/receipt/email`}
+            filename={`comprobante-${orderId}.pdf`}
+            canEmail={payment.user_id === user.id}
+          />
         )}
       </div>
       <ResourceState {...resource} retry={resource.reload} />

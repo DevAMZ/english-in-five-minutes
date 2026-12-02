@@ -12,6 +12,7 @@ export async function startSmtpServer({
     authentications: 0,
     rejectAuthentication: false,
     rejectMessages: false,
+    dropAfterAccept: false,
   };
   const server = net.createServer((socket) => {
     sockets.add(socket);
@@ -39,6 +40,11 @@ export async function startSmtpServer({
           if (state.rejectMessages) socket.write('550 Privado: recipient rejected\r\n');
           else {
             state.messages.push({ from, to, raw: data.join('\r\n') });
+            if (state.dropAfterAccept) {
+              socket.destroy();
+              data = null;
+              continue;
+            }
             socket.write('250 Message accepted\r\n');
           }
           data = null;

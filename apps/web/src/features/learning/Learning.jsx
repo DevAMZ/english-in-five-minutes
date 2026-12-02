@@ -13,6 +13,7 @@ import {
 import { useResource } from '../../hooks/useResource';
 import { api } from '../../services/api';
 import LinearProgress from '@mui/material/LinearProgress';
+import { CourseCertificate } from '../documents/Documents';
 export function CourseProgress({ course }) {
   return (
     <div className="learning-progress">
@@ -255,6 +256,23 @@ function Classroom({ courseId }) {
             <p>{course.summary}</p>
             <CourseProgress course={course} />
           </header>
+          <div className="panel assessment-section">
+            <h2>¿Listo para demostrar lo aprendido?</h2>
+            <p>
+              Completa las lecciones publicadas para desbloquear la evaluación final. Se aprueba con
+              80 % y tienes tres intentos.
+            </p>
+            <ActionLink
+              className="button button-secondary"
+              to={`/mis-cursos/${courseId}/evaluacion`}
+            >
+              Ver mi evaluación
+            </ActionLink>
+          </div>
+          <CourseCertificate
+            key={`${course.completed_lessons}-${course.total_lessons}`}
+            courseId={courseId}
+          />
           {!course.total_lessons && (
             <Notice success>
               Contenido en preparación. Aquí aparecerán las lecciones publicadas de tu curso.

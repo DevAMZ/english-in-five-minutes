@@ -31,6 +31,8 @@ const AuditPage = lazy(() =>
 import './styles/global.css';
 import './styles/mui.css';
 import './styles/responsive.css';
+import './styles/assessments.css';
+import './styles/documents.css';
 const AdminSchedules = lazy(() => import('./features/booking/AdminSchedules'));
 const AdminReservations = lazy(() => import('./features/booking/AdminReservations'));
 const CheckoutPage = lazy(() => import('./features/payments/CheckoutPage'));
@@ -47,6 +49,17 @@ const ClassroomPage = lazy(() =>
   import('./features/learning/Learning').then((module) => ({ default: module.ClassroomPage })),
 );
 const AdminLearning = lazy(() => import('./features/learning/AdminLearning'));
+const AdminAssessments = lazy(() => import('./features/assessments/AdminAssessments'));
+const AssessmentPage = lazy(() => import('./features/assessments/Assessments'));
+const CertificatePage = lazy(() =>
+  import('./features/documents/Documents').then((m) => ({ default: m.CertificatePage })),
+);
+const VerifyCertificatePage = lazy(() =>
+  import('./features/documents/Documents').then((m) => ({ default: m.VerifyCertificatePage })),
+);
+const AdminCertificates = lazy(() =>
+  import('./features/documents/Documents').then((m) => ({ default: m.AdminCertificates })),
+);
 function NavigationEffects() {
   const { pathname, hash } = useLocation();
   const { loading } = useAuth();
@@ -75,6 +88,23 @@ createRoot(document.getElementById('root')).render(
           >
             <Routes>
               <Route element={<PublicLayout />}>
+                <Route
+                  path="constancias/:folio"
+                  element={
+                    <ProtectedRoute>
+                      <CertificatePage />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route path="verificar-constancia/:folio" element={<VerifyCertificatePage />} />
+                <Route
+                  path="mis-cursos/:courseId/evaluacion"
+                  element={
+                    <ProtectedRoute>
+                      <AssessmentPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
                   path="mis-cursos"
                   element={
@@ -160,6 +190,8 @@ createRoot(document.getElementById('root')).render(
                 <Route index element={<DashboardPage />} />
                 <Route path="cursos" element={<AdminCoursesPage />} />
                 <Route path="contenido" element={<AdminLearning />} />
+                <Route path="evaluaciones" element={<AdminAssessments />} />
+                <Route path="constancias" element={<AdminCertificates />} />
                 <Route path="horarios" element={<AdminSchedules />} />
                 <Route path="reservas" element={<AdminReservations />} />
                 <Route path="pagos" element={<AdminPayments />} />

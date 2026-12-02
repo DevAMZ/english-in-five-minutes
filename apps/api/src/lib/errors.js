@@ -6,6 +6,40 @@ export function fail(message, status = 400, type = 'VALIDATION_ERROR', fields) {
 
 export function databaseError(error) {
   const messages = {
+    CERTIFICATE_NAME: [
+      422,
+      'Completa tu nombre y apellidos en el perfil antes de emitir la constancia.',
+    ],
+    CERTIFICATE_REQUIREMENTS: [
+      409,
+      'Completa todas las lecciones publicadas y aprueba la evaluación con al menos 80 %.',
+    ],
+    CERTIFICATE_REVOKED: [409, 'La constancia no está vigente. Consulta su estado.'],
+    RECEIPT_UNAVAILABLE: [
+      409,
+      'El comprobante requiere un pago confirmado y sin devolución confirmada.',
+    ],
+    DOCUMENT_UNAVAILABLE: [
+      409,
+      'El documento no está disponible para su envío. Consulta su estado.',
+    ],
+    DOCUMENT_REQUEST_CONFLICT: [409, 'La solicitud de envío corresponde a otro documento.'],
+    DOCUMENT_MAIL_LIMIT: [
+      429,
+      'Ya solicitaste tres envíos de este documento hoy. Puedes descargar el PDF.',
+    ],
+    DOCUMENT_MAIL_COOLDOWN: [
+      429,
+      'Espera cinco minutos entre solicitudes de envío de este documento.',
+    ],
+    ASSESSMENT_CHANGED: [409, 'Otra persona modificó la evaluación. Recarga antes de guardar.'],
+    ASSESSMENT_LIMIT: [409, 'Ya utilizaste los tres intentos de esta evaluación.'],
+    ASSESSMENT_UNAVAILABLE: [409, 'La evaluación todavía no está publicada.'],
+    ASSESSMENT_LOCKED: [
+      409,
+      'Completa todas las lecciones publicadas para desbloquear la evaluación.',
+    ],
+    ASSESSMENT_ANSWERS: [422, 'Responde cada pregunta una sola vez y elige una opción válida.'],
     PAYMENT_METHOD_LOCKED: [
       409,
       'Ya existe un intento pendiente con otro método o plazo. Consulta ese pago antes de cambiarlo.',

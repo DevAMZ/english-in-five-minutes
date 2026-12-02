@@ -13,7 +13,8 @@ before(async () => {
     name: 'auth',
     actions: { googleChallenge: (ctx) => ({ ip: ctx.meta.ip }) },
   });
-  for (const name of ['academy', 'booking', 'payments', 'learning']) broker.createService({ name });
+  for (const name of ['academy', 'booking', 'payments', 'learning', 'assessments', 'documents'])
+    broker.createService({ name });
   broker.createService({ ...gateway, settings: { ...gateway.settings, port: 0, ip: '127.0.0.1' } });
   await broker.start();
   base = `http://127.0.0.1:${broker.getLocalService('gateway').server.address().port}/api`;
