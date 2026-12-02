@@ -2,6 +2,10 @@
 
 Plataforma personal de cursos de inglés con React JSX, Node.js, Moleculer y MySQL. Incluye autenticación, administración, catálogo, horarios, reservas, checkout personalizado de Openpay en sandbox, aula de lecciones y progreso persistente.
 
+La rama local de evaluaciones añade una evaluación final por curso, tres intentos, aprobación con 80 %, preguntas conservadas por intento y revisión de resultados. Consulta [evaluaciones, contrato y pruebas locales](docs/EVALUACIONES.md). Esta función aún no se ha publicado.
+
+Incluye constancias y comprobantes con PDFKit, descarga y correo con adjuntos. Consulta [reglas y verificaciones de documentos](docs/DOCUMENTOS_PDF.md). Para actualizar el sitio, sigue [la guía de publicación de evaluaciones y PDF](docs/PUBLICAR_EVALUACIONES_PDF.md): GitHub, Aiven, Alwaysdata y una publicación controlada en Netlify. El [resumen de continuidad](docs/CONTINUIDAD_PROYECTO.md) conserva el estado local y las decisiones del usuario.
+
 La interfaz utiliza Material UI, calendarios en español y validación de formularios con Zod. Consulta [la guía del diseño y sus pruebas locales](docs/DISENO_MUI.md).
 
 ## Requisitos

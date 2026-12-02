@@ -1,5 +1,7 @@
 # Preparación de MySQL en Aiven
 
+La actualización de evaluaciones y documentos PDF se realiza con [la guía actual de publicación](PUBLICAR_EVALUACIONES_PDF.md). No ejecutes las pruebas `test:integration:aiven` para esta versión: las pruebas nuevas exigen MySQL local. Las cifras, migraciones y verificaciones del resto de este archivo son históricas.
+
 El usuario confirmó en los paneles MySQL con plan Free-1-1gb en Aiven y el alojamiento `englishinfiveminutes` con plan Free a 0 € en Alwaysdata. La conexión real se verificó contra MySQL 8.4.11 con TLS activo. Las 72 pruebas de integración pasaron en bases temporales de Aiven; después se aplicaron las 16 migraciones y las semillas en la base remota. El API ya está publicado y conectado al frontend de Netlify; consulta [el estado completo](DESPLIEGUE_NETLIFY.md).
 
 ## Archivo privado separado

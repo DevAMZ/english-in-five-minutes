@@ -1,5 +1,7 @@
 # Publicación de React en Netlify
 
+Para actualizar evaluaciones y PDF, sigue [la guía actual de publicación](PUBLICAR_EVALUACIONES_PDF.md), que conserva los builds detenidos hasta preparar MySQL y el API. Los resultados y pendientes que aparecen abajo son registros de etapas anteriores.
+
 El usuario confirmó que su cuenta GitHub es `DevAMZ`. El conector de GitHub estaba vinculado a otra cuenta; se autenticó Git local con DevAMZ y se comprobó la identidad mediante la API oficial antes de preparar la subida. El proyecto de Netlify será independiente del portafolio `alex-portfolio-2002` que ya existe en su equipo.
 
 ## Repositorio e importación

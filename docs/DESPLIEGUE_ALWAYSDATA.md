@@ -1,5 +1,7 @@
 # API publicado en Alwaysdata
 
+Para publicar la actualización de evaluaciones y documentos PDF, usa [la guía actual de publicación](PUBLICAR_EVALUACIONES_PDF.md). El resto de este archivo conserva las comprobaciones históricas; las revisiones y cifras que aparecen abajo no describen una actualización ejecutada hoy.
+
 El alojamiento gratuito `englishinfiveminutes` ya ejecuta el API públicamente por HTTPS y recibe solicitudes firmadas desde [el frontend de Netlify](https://english-in-five-minutes.netlify.app/). Se verificaron salud, catálogo, login, cookie segura y revocación de sesión a través del dominio final.
 
 URL de comprobación: [salud del API](https://englishinfiveminutes.alwaysdata.net/api/health).
